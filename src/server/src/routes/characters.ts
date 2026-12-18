@@ -223,7 +223,13 @@ export async function characterRoutes(fastify: FastifyInstance) {
       orderBy: { event: { chronologyStart: 'asc' } },
     });
 
-    return { data: events.map((ep) => ep.event) };
+    return {
+      data: events.map((ep) => ({
+        ...ep.event,
+        role: ep.role,
+        evidenceReference: ep.evidenceReference,
+      })),
+    };
   });
 
   // GET /api/characters/:id/genealogy

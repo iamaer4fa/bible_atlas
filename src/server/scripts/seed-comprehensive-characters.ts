@@ -7,8 +7,7 @@ async function main() {
 
   const webTranslation = await prisma.bibleTranslation.findUnique({ where: { abbreviation: 'WEB' } });
   if (!webTranslation) {
-    console.error('❌ WEB translation not found');
-    return;
+    throw new Error('WEB translation not found; seed translation metadata before characters.');
   }
 
   // ============================================
@@ -361,14 +360,14 @@ async function main() {
     { canonicalName: 'Dragon (Satan)', slug: 'dragon-satan', description: 'Ancient serpent', characterCategory: 'angelic', biography: 'Devil, deceiver. Cast to earth. Wages war on woman\'s offspring. Revelation 12.', dataStatus: 'verified' },
     { canonicalName: 'Woman Clothed with Sun', slug: 'woman-sun', description: 'Israel/Church', characterCategory: 'symbolic', biography: 'Crown of 12 stars. Male child caught up. Fled to wilderness. Revelation 12.', dataStatus: 'verified' },
     { canonicalName: 'Lamb', slug: 'lamb', description: 'Jesus as Lamb', characterCategory: 'divine', biography: 'Slain from foundation. 7 horns, 7 eyes. Worthy to open scroll. Revelation 5.', dataStatus: 'verified' },
-    { canonicalName: '144,000', slug: '144000', description: 'Sealed servants', characterCategory: 'group', biography: '12,000 from each tribe. Follow Lamb wherever. Firstfruits. Revelation 7, 14.', dataStatus: 'verified' },
+    { canonicalName: '144,000', slug: '144000', description: 'A group of 144,000 sealed servants described in Revelation.', characterCategory: 'group', biography: 'Revelation 7:1–8 describes 144,000 sealed from the tribes of Israel, with 12,000 named from each tribe. Revelation 14:1–5 portrays the group standing with the Lamb, bearing the names of the Lamb and the Father, and following the Lamb. The text does not state a calendar year for these visions.', dataStatus: 'verified' },
     { canonicalName: 'Great Multitude', slug: 'great-multitude', description: 'From every nation', characterCategory: 'group', biography: 'White robes, palm branches. Out of great tribulation. Serve God day and night. Revelation 7.', dataStatus: 'verified' },
   ];
 
   const createdCharacters: Record<string, any> = {};
 
   for (const char of characters) {
-    const created = await prisma.biblicalCharacter.upsert({
+    let created = await prisma.biblicalCharacter.upsert({
       where: { slug: char.slug },
       update: {},
       create: {
@@ -376,6 +375,20 @@ async function main() {
         primaryTranslationId: webTranslation.id,
       },
     });
+    const missingData = {
+      ...(!created.description && char.description ? { description: char.description } : {}),
+      ...(!created.biography && char.biography ? { biography: char.biography } : {}),
+    };
+    const curated144000Data = char.slug === '144000'
+      ? { description: char.description, biography: char.biography }
+      : {};
+    const updates = { ...missingData, ...curated144000Data };
+    if (Object.keys(updates).length > 0) {
+      created = await prisma.biblicalCharacter.update({
+        where: { id: created.id },
+        data: updates,
+      });
+    }
     createdCharacters[char.slug] = created;
     console.log(`✅ Character created: ${char.canonicalName}`);
   }

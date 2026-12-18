@@ -1,1 +1,1 @@
-{"version":3,"file":"bible.d.ts","sourceRoot":"","sources":["../../src/routes/bible.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,eAAe,EAAE,MAAM,SAAS,CAAC;AAwB1C,wBAAsB,WAAW,CAAC,OAAO,EAAE,eAAe,iBAsNzD"}
+{"version":3,"file":"bible.d.ts","sourceRoot":"","sources":["../../src/routes/bible.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,eAAe,EAAE,MAAM,SAAS,CAAC;AAkC1C,wBAAsB,WAAW,CAAC,OAAO,EAAE,eAAe,iBAuVzD"}

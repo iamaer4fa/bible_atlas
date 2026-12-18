@@ -3,7 +3,15 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 // Explicit mentions for core characters with verse references
-const explicitMentions = [
+const explicitMentions: {
+  characterSlug: string;
+  book: string;
+  chapter: number;
+  verse: number;
+  surfaceForm?: string;
+  text?: string;
+  type: string;
+}[] = [
   // Adam mentions
   { characterSlug: 'adam', book: 'Genesis', chapter: 1, verse: 26, text: 'And God said, Let us make man in our image, after our likeness', type: 'explicit_name' },
   { characterSlug: 'adam', book: 'Genesis', chapter: 1, verse: 27, text: 'So God created man in his own image, in the image of God created he him; male and female created he them', type: 'explicit_name' },
@@ -166,6 +174,27 @@ const explicitMentions = [
   { characterSlug: 'paul', book: '1 Corinthians', chapter: 15, verse: 9, text: 'For I am the least of the apostles, that am not meet to be called an apostle, because I persecuted the church of God', type: 'explicit_name' },
   { characterSlug: 'paul', book: 'Galatians', chapter: 1, verse: 1, text: 'Paul, an apostle, (not of men, neither by man, but by Jesus Christ, and by God the Father,) who raised him from the dead', type: 'explicit_name' },
   { characterSlug: 'paul', book: '2 Timothy', chapter: 4, verse: 7, text: 'I have fought a good fight, I have finished my course, I have kept the faith', type: 'explicit_name' },
+
+  // The 144,000 sealed servants
+  { characterSlug: '144000', book: 'Revelation', chapter: 7, verse: 4, surfaceForm: 'one hundred forty-four thousand', type: 'explicit_name' },
+  { characterSlug: '144000', book: 'Revelation', chapter: 7, verse: 8, surfaceForm: 'twelve thousand', type: 'contextual_reference' },
+  { characterSlug: '144000', book: 'Revelation', chapter: 14, verse: 1, surfaceForm: 'one hundred forty-four thousand', type: 'explicit_name' },
+  { characterSlug: '144000', book: 'Revelation', chapter: 14, verse: 3, surfaceForm: 'one hundred forty-four thousand', type: 'explicit_name' },
+  { characterSlug: '144000', book: 'Revelation', chapter: 14, verse: 4, surfaceForm: 'These', type: 'contextual_reference' },
+
+  // Gabriel's messages and service
+  { characterSlug: 'gabriel', book: 'Daniel', chapter: 8, verse: 16, text: 'And I heard a man’s voice between the banks of Ulai, which called, and said, Gabriel, make this man to understand the vision', type: 'explicit_name' },
+  { characterSlug: 'gabriel', book: 'Daniel', chapter: 9, verse: 21, text: 'Yea, whiles I was speaking in prayer, even the man Gabriel, whom I had seen in the vision at the beginning, being caused to fly swiftly, touched me', type: 'explicit_name' },
+  { characterSlug: 'gabriel', book: 'Luke', chapter: 1, verse: 19, text: 'And the angel answering said unto him, I am Gabriel, that stand in the presence of God', type: 'explicit_name' },
+  { characterSlug: 'gabriel', book: 'Luke', chapter: 1, verse: 26, text: 'And in the sixth month the angel Gabriel was sent from God unto a city of Galilee, named Nazareth', type: 'explicit_name' },
+
+  // Key Isaac and Solomon references
+  { characterSlug: 'isaac', book: 'Genesis', chapter: 21, verse: 3, text: 'And Abraham called the name of his son that was born unto him, whom Sarah bare to him, Isaac', type: 'explicit_name' },
+  { characterSlug: 'isaac', book: 'Genesis', chapter: 22, verse: 9, text: 'And they came to the place which God had told him of; and Abraham built an altar there, and laid the wood in order, and bound Isaac his son', type: 'explicit_name' },
+  { characterSlug: 'isaac', book: 'Genesis', chapter: 25, verse: 26, text: 'And after that came his brother out, and his hand took hold on Esau’s heel; and his name was called Jacob: and Isaac was threescore years old when she bare them', type: 'explicit_name' },
+  { characterSlug: 'solomon', book: '2 Samuel', chapter: 12, verse: 24, text: 'And David comforted Bathsheba his wife, and went in unto her, and lay with her: and she bare a son, and he called his name Solomon', type: 'explicit_name' },
+  { characterSlug: 'solomon', book: '1 Kings', chapter: 3, verse: 3, text: 'And Solomon loved the LORD, walking in the statutes of David his father', type: 'explicit_name' },
+  { characterSlug: 'solomon', book: '1 Kings', chapter: 3, verse: 12, surfaceForm: 'I have given thee', type: 'contextual_reference' },
 ];
 
 async function populateMentions() {
@@ -174,75 +203,83 @@ async function populateMentions() {
   // Get translation
   const translation = await prisma.bibleTranslation.findUnique({ where: { abbreviation: 'WEB' } });
   if (!translation) {
-    console.error('❌ WEB translation not found');
-    return;
+    throw new Error('WEB translation not found; import the Bible before populating mentions.');
   }
 
   // Get all characters
-  const characters = await prisma.biblicalCharacter.findMany({ where: { primaryTranslationId: translation.id } });
+  const characters = await prisma.biblicalCharacter.findMany();
   const characterMap = new Map(characters.map(c => [c.slug, c.id]));
 
   // Get all verses for WEB
   const verses = await prisma.bibleVerse.findMany({
     where: { translationId: translation.id },
-    select: { id: true, bookId: true, chapterNumber: true, verseNumber: true },
+    select: {
+      id: true,
+      chapterNumber: true,
+      verseNumber: true,
+      book: { select: { name: true } },
+    },
   });
 
-  // Build verse lookup
-  const verseMap = new Map();
+  const verseMap = new Map<string, string>();
   for (const verse of verses) {
-    const book = await prisma.bibleBook.findUnique({ where: { id: verse.bookId } });
-    const key = `${book.name}|${verse.chapterNumber}|${verse.verseNumber}`;
+    const key = `${verse.book.name}|${verse.chapterNumber}|${verse.verseNumber}`;
     verseMap.set(key, verse.id);
   }
 
-  let created = 0;
-  let skipped = 0;
-
   for (const mention of explicitMentions) {
     const characterId = characterMap.get(mention.characterSlug);
-    if (!characterId) {
-      console.log(`⚠️  Character not found: ${mention.characterSlug}`);
-      skipped++;
-      continue;
-    }
+    if (!characterId) throw new Error(`Character not found for mention seed: ${mention.characterSlug}`);
 
     const verseKey = `${mention.book}|${mention.chapter}|${mention.verse}`;
     const verseId = verseMap.get(verseKey);
-    
-    if (!verseId) {
-      console.log(`⚠️  Verse not found: ${mention.book} ${mention.chapter}:${mention.verse}`);
-      skipped++;
-      continue;
-    }
+    if (!verseId) throw new Error(`Verse not found for mention seed: ${mention.book} ${mention.chapter}:${mention.verse}`);
 
-    try {
-      await prisma.characterMention.upsert({
+    const defaultSurfaceForm = mention.characterSlug === '144000'
+      ? '144,000'
+      : mention.characterSlug.charAt(0).toUpperCase() + mention.characterSlug.slice(1);
+    const surfaceForm = mention.surfaceForm || defaultSurfaceForm;
+    const existingLegacySurface = surfaceForm !== defaultSurfaceForm
+      ? await prisma.characterMention.findUnique({
         where: {
           characterId_verseId_surfaceForm: {
             characterId,
             verseId,
-            surfaceForm: mention.characterSlug,
+            surfaceForm: defaultSurfaceForm,
           },
         },
-        update: {},
-        create: {
+      })
+      : null;
+    if (existingLegacySurface) {
+      await prisma.characterMention.update({
+        where: { id: existingLegacySurface.id },
+        data: { surfaceForm, mentionType: mention.type },
+      });
+      continue;
+    }
+
+    await prisma.characterMention.upsert({
+      where: {
+        characterId_verseId_surfaceForm: {
           characterId,
           verseId,
-          surfaceForm: mention.characterSlug.charAt(0).toUpperCase() + mention.characterSlug.slice(1),
-          mentionType: mention.type,
-          confidence: 1.0,
-          extractionMethod: 'manual',
-          reviewStatus: 'approved',
+          surfaceForm,
         },
-      });
-      created++;
-    } catch (e) {
-      skipped++;
-    }
+      },
+      update: { mentionType: mention.type, reviewStatus: 'approved' },
+      create: {
+        characterId,
+        verseId,
+        surfaceForm,
+        mentionType: mention.type,
+        confidence: 1.0,
+        extractionMethod: 'manual',
+        reviewStatus: 'approved',
+      },
+    });
   }
 
-  console.log(`✅ Mentions populated: ${created} created, ${skipped} skipped`);
+  console.log(`✅ Curated character references seeded: ${explicitMentions.length}`);
 }
 
 populateMentions()

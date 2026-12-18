@@ -48,7 +48,12 @@ async function downloadFile(url: string, dest: string): Promise<void> {
         return;
       }
       response.pipe(file);
-      file.on('finish', () => file.close(resolve));
+      file.on('finish', () => {
+        file.close((error) => {
+          if (error) reject(error);
+          else resolve();
+        });
+      });
       file.on('error', reject);
     }).on('error', reject);
   });
@@ -309,6 +314,12 @@ async function importBible() {
       where: { translationId: translation.id, abbreviation: bookId },
       data: { canonicalOrder: i + 1 },
     });
+  }
+
+  if (totalBooks !== PROTESTANT_ORDER.length || totalVerses < 31_000) {
+    throw new Error(
+      `Incomplete WEB import: expected ${PROTESTANT_ORDER.length} books and at least 31,000 verses, imported ${totalBooks} books and ${totalVerses} verses`,
+    );
   }
 
   console.log(`\n🎉 Import complete!`);

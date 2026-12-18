@@ -3,7 +3,7 @@ import { characterRoutes } from './characters.js';
 import { relationshipRoutes } from './relationships.js';
 import { genealogyRoutes } from './genealogy.js';
 import { eventRoutes } from './events.js';
-export async function routes(fastify) {
+export default async function routes(fastify) {
     // Register all route modules
     await fastify.register(bibleRoutes);
     await fastify.register(characterRoutes);

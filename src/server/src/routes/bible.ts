@@ -18,6 +18,16 @@ const verseParamsSchema = z.object({
   id: z.string().uuid(),
 });
 
+const verseReferenceParamsSchema = z.object({
+  bookSlug: z.string().min(1),
+  chapter: z.coerce.number().int().positive(),
+  verse: z.coerce.number().int().positive(),
+});
+
+const verseReferenceQuerySchema = z.object({
+  translation: z.string().default('WEB'),
+});
+
 const chapterQuerySchema = z.object({
   translation: z.string().optional(),
 });
@@ -192,6 +202,50 @@ export async function bibleRoutes(fastify: FastifyInstance) {
         },
       },
     };
+  });
+
+  // GET /api/verses/by-reference/:bookSlug/:chapter/:verse
+  fastify.get('/verses/by-reference/:bookSlug/:chapter/:verse', async (request, reply) => {
+    const { bookSlug, chapter, verse } = verseReferenceParamsSchema.parse(request.params);
+    const { translation: abbreviation } = verseReferenceQuerySchema.parse(request.query);
+    const translation = await prisma.bibleTranslation.findUnique({ where: { abbreviation } });
+
+    if (!translation) {
+      return reply.code(404).send({ error: 'Translation not found' });
+    }
+
+    const bookName = bookSlug.replace(/-/g, ' ').replace(/\./g, '');
+    const book = await prisma.bibleBook.findFirst({
+      where: {
+        translationId: translation.id,
+        OR: [
+          { name: { equals: bookName, mode: 'insensitive' } },
+          { abbreviation: { equals: bookName, mode: 'insensitive' } },
+        ],
+      },
+    });
+
+    if (!book) {
+      return reply.code(404).send({ error: 'Book not found' });
+    }
+
+    const verseRecord = await prisma.bibleVerse.findUnique({
+      where: {
+        translationId_bookId_chapterNumber_verseNumber: {
+          translationId: translation.id,
+          bookId: book.id,
+          chapterNumber: chapter,
+          verseNumber: verse,
+        },
+      },
+      include: { book: true },
+    });
+
+    if (!verseRecord) {
+      return reply.code(404).send({ error: 'Verse not found' });
+    }
+
+    return { data: verseRecord };
   });
 
   // GET /api/verses/:id

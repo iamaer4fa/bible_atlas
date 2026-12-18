@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PrismaClient, Prisma } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 const characterQuerySchema = z.object({
     q: z.string().optional(),
@@ -197,7 +197,13 @@ export async function characterRoutes(fastify) {
             },
             orderBy: { event: { chronologyStart: 'asc' } },
         });
-        return { data: events.map((ep) => ep.event) };
+        return {
+            data: events.map((ep) => ({
+                ...ep.event,
+                role: ep.role,
+                evidenceReference: ep.evidenceReference,
+            })),
+        };
     });
     // GET /api/characters/:id/genealogy
     fastify.get('/characters/:id/genealogy', async (request, reply) => {
@@ -210,57 +216,79 @@ export async function characterRoutes(fastify) {
         const maxDepth = parseInt(depth, 10);
         const sourceFilter = source ? { sourceType: source } : {};
         if (direction === 'ancestors') {
-            // Recursive query for ancestors
-            const ancestors = await prisma.$queryRaw `
-        WITH RECURSIVE ancestry AS (
-          SELECT ge."parentId", ge."childId", ge."sourceType", ge."verseId", 1 as depth
-          FROM "GenealogyEdge" ge
-          WHERE ge."childId" = ${id}::uuid AND ${source ? Prisma.sql `ge."sourceType" = ${source}` : Prisma.sql `1=1`}
-          
-          UNION ALL
-          
-          SELECT ge."parentId", ge."childId", ge."sourceType", ge."verseId", a.depth + 1
-          FROM "GenealogyEdge" ge
-          JOIN ancestry a ON ge."childId" = a."parentId"
-          WHERE a.depth < ${maxDepth} AND ${source ? Prisma.sql `ge."sourceType" = ${source}` : Prisma.sql `1=1`}
-        )
-        SELECT a.*, c."canonicalName" as parent_name, c.slug as parent_slug, c."characterCategory" as parent_category,
-               v.text as verse_text, b.name as book_name, v."chapterNumber", v."verseNumber"
-        FROM ancestry a
-        JOIN "BiblicalCharacter" c ON a."parentId" = c.id
-        JOIN "BibleVerse" v ON a."verseId" = v.id
-        JOIN "BibleBook" b ON v."bookId" = b.id
-        ORDER BY a.depth;
-      `;
+            // Use Prisma ORM recursive query instead of raw SQL
+            const ancestors = await getAncestorsRecursivePrisma(id, maxDepth, source);
             return { data: { direction: 'ancestors', ancestors } };
         }
         else {
-            // Recursive query for descendants
-            const descendants = await prisma.$queryRaw `
-        WITH RECURSIVE desc AS (
-          SELECT ge."parentId", ge."childId", ge."spouseId", ge."sourceType", ge."verseId", 1 as depth
-          FROM "GenealogyEdge" ge
-          WHERE ge."parentId" = ${id}::uuid AND ${source ? Prisma.sql `ge."sourceType" = ${source}` : Prisma.sql `1=1`}
-          
-          UNION ALL
-          
-          SELECT ge."parentId", ge."childId", ge."spouseId", ge."sourceType", ge."verseId", d.depth + 1
-          FROM "GenealogyEdge" ge
-          JOIN desc d ON ge."parentId" = d."childId"
-          WHERE d.depth < ${maxDepth} AND ${source ? Prisma.sql `ge."sourceType" = ${source}` : Prisma.sql `1=1`}
-        )
-        SELECT d.*, c."canonicalName" as child_name, c.slug as child_slug, c."characterCategory" as child_category,
-               s."canonicalName" as spouse_name, s.slug as spouse_slug,
-               v.text as verse_text, b.name as book_name, v."chapterNumber", v."verseNumber"
-        FROM desc d
-        JOIN "BiblicalCharacter" c ON d."childId" = c.id
-        LEFT JOIN "BiblicalCharacter" s ON d."spouseId" = s.id
-        JOIN "BibleVerse" v ON d."verseId" = v.id
-        JOIN "BibleBook" b ON v."bookId" = b.id
-        ORDER BY d.depth;
-      `;
+            // Use Prisma ORM recursive query instead of raw SQL
+            const descendants = await getDescendantsRecursivePrisma(id, maxDepth, source);
             return { data: { direction: 'descendants', descendants } };
         }
     });
+}
+// Prisma ORM-based recursive queries for genealogy
+async function getAncestorsRecursivePrisma(characterId, maxDepth, source) {
+    const result = [];
+    let currentId = characterId;
+    let depth = 0;
+    while (depth < maxDepth) {
+        const edge = await prisma.genealogyEdge.findFirst({
+            where: {
+                childId: currentId,
+                ...(source ? { sourceType: source } : {}),
+            },
+            include: {
+                parent: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
+                verse: { include: { book: true } },
+            },
+            orderBy: { generationNumber: 'asc' },
+        });
+        if (!edge)
+            break;
+        result.push({
+            id: edge.parent.id,
+            name: edge.parent.canonicalName,
+            slug: edge.parent.slug,
+            type: edge.parent.characterCategory,
+            generation: -(depth + 1),
+            verseRef: edge.verse ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}` : null,
+        });
+        currentId = edge.parent.id;
+        depth++;
+    }
+    return result;
+}
+async function getDescendantsRecursivePrisma(characterId, maxDepth, source) {
+    const result = [];
+    async function traverse(currentId, currentDepth) {
+        if (currentDepth > maxDepth)
+            return;
+        const childEdges = await prisma.genealogyEdge.findMany({
+            where: {
+                parentId: currentId,
+                ...(source ? { sourceType: source } : {}),
+            },
+            include: {
+                child: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
+                verse: { include: { book: true } },
+                spouse: { select: { id: true, canonicalName: true, slug: true } },
+            },
+        });
+        for (const edge of childEdges) {
+            result.push({
+                id: edge.child.id,
+                name: edge.child.canonicalName,
+                slug: edge.child.slug,
+                type: edge.child.characterCategory,
+                generation: currentDepth,
+                verseRef: edge.verse ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}` : null,
+                spouse: edge.spouse ? { id: edge.spouse.id, name: edge.spouse.canonicalName } : null,
+            });
+            await traverse(edge.child.id, currentDepth + 1);
+        }
+    }
+    await traverse(characterId, 1);
+    return result;
 }
 //# sourceMappingURL=characters.js.map

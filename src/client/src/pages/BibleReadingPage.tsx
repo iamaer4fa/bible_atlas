@@ -83,6 +83,12 @@ export function BibleReadingPage() {
     loadChapter();
   }, [book, chapter, selectedTranslation]);
 
+  useEffect(() => {
+    if (!chapterData || !window.location.hash) return;
+    const verseElement = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    verseElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [chapterData]);
+
   // Handle translation change
   const handleTranslationChange = (newTranslation: string) => {
     setSelectedTranslation(newTranslation);
@@ -289,6 +295,7 @@ export function BibleReadingPage() {
               {chapterData.verses.map((verse) => (
                 <div 
                   key={verse.id} 
+                  id={`verse-${verse.verseNumber}`}
                   className="relative py-1.5 border-b border-stone-100 last:border-0 verse-line flex"
                   data-verse-id={verse.id}
                 >

@@ -117,6 +117,41 @@ async function main() {
 
   console.log('✅ Bible books created:', books.length);
 
+  if (process.argv.includes('--metadata-only')) {
+    console.log('✅ Metadata seed complete');
+    return;
+  }
+
+  async function findVerseId(reference: string): Promise<string> {
+    const match = reference.match(/^(.+?)\s+(\d+):(\d+)/);
+    if (!match) {
+      throw new Error(`Scripture reference must include a chapter and verse: ${reference}`);
+    }
+
+    const [, bookName, chapterNumber, verseNumber] = match;
+    const book = await prisma.bibleBook.findFirst({
+      where: {
+        translationId: webTranslation.id,
+        name: { equals: bookName, mode: 'insensitive' },
+      },
+    });
+    if (!book) throw new Error(`Bible book not found for reference: ${reference}`);
+
+    const verse = await prisma.bibleVerse.findUnique({
+      where: {
+        translationId_bookId_chapterNumber_verseNumber: {
+          translationId: webTranslation.id,
+          bookId: book.id,
+          chapterNumber: Number(chapterNumber),
+          verseNumber: Number(verseNumber),
+        },
+      },
+      select: { id: true },
+    });
+    if (!verse) throw new Error(`Bible verse not found for reference: ${reference}`);
+    return verse.id;
+  }
+
   // Create Core Characters
   const characters = [
     // Adam and immediate family
@@ -177,6 +212,46 @@ async function main() {
       dataStatus: 'verified',
     },
     {
+      canonicalName: 'Isaac',
+      slug: 'isaac',
+      description: 'Son of Abraham and Sarah, heir of the covenant promise.',
+      characterCategory: 'human',
+      biography: 'Isaac was the son promised to Abraham and Sarah in their old age (Genesis 17:19; 21:1–3). God tested Abraham by asking him to offer Isaac, then provided a ram in his place (Genesis 22:1–14). Isaac married Rebekah and became the father of Esau and Jacob (Genesis 24; 25:19–26).',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Solomon',
+      slug: 'solomon',
+      description: 'King of Israel, son of David, known for wisdom.',
+      characterCategory: 'human',
+      biography: 'Solomon was the son of David and Bathsheba (2 Samuel 12:24). He succeeded David as king, asked God for wisdom, and built the temple in Jerusalem (1 Kings 3:5–14; 6:1).',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Gabriel',
+      slug: 'gabriel',
+      description: 'Angel who delivered messages from God and said he stands in God’s presence.',
+      characterCategory: 'angelic',
+      biography: 'Gabriel interpreted visions to Daniel (Daniel 8:16; 9:21–23), announced John the Baptist’s birth to Zechariah (Luke 1:11–20), and announced Jesus’ birth to Mary (Luke 1:26–38). He described himself as one who stands in the presence of God (Luke 1:19).',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: '144,000',
+      slug: '144000',
+      description: 'A group of 144,000 sealed servants described in Revelation.',
+      characterCategory: 'group',
+      biography: 'Revelation 7:1–8 describes 144,000 sealed from the tribes of Israel, with 12,000 named from each tribe. Revelation 14:1–5 portrays the group standing with the Lamb, bearing the names of the Lamb and the Father, and following the Lamb.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Lamb',
+      slug: 'lamb',
+      description: 'The Lamb in Revelation, associated with the 144,000.',
+      characterCategory: 'divine',
+      biography: 'Revelation portrays the Lamb as standing with the 144,000 on Mount Zion (Revelation 14:1) and as the one they follow (Revelation 14:4).',
+      dataStatus: 'verified',
+    },
+    {
       canonicalName: 'God',
       slug: 'god',
       description: 'The Creator, Father of Jesus Christ, the one true God.',
@@ -221,7 +296,7 @@ async function main() {
   const createdCharacters: Record<string, any> = {};
 
   for (const char of characters) {
-    const created = await prisma.biblicalCharacter.upsert({
+    let created = await prisma.biblicalCharacter.upsert({
       where: { slug: char.slug },
       update: {},
       create: {
@@ -229,6 +304,12 @@ async function main() {
         primaryTranslationId: webTranslation.id,
       },
     });
+    if (char.slug === 'gabriel') {
+      created = await prisma.biblicalCharacter.update({
+        where: { id: created.id },
+        data: { description: char.description, biography: char.biography },
+      });
+    }
     createdCharacters[char.slug] = created;
     console.log(`✅ Character created: ${char.canonicalName}`);
   }
@@ -286,14 +367,18 @@ async function main() {
     { source: 'david', target: 'solomon', type: 'parent', dir: 'unidirectional', desc: 'Father of Solomon', ev: '2 Samuel 12:24' },
     { source: 'god', target: 'jesus', type: 'parent', dir: 'unidirectional', desc: 'Father of Jesus', ev: 'Matthew 3:17' },
     { source: 'jesus', target: 'god', type: 'child', dir: 'unidirectional', desc: 'Son of God', ev: 'John 3:16' },
+    { source: 'gabriel', target: 'god', type: 'reports_to', dir: 'unidirectional', desc: 'Gabriel says he stands in God’s presence and is sent with messages; this is heavenly service, not biological ancestry.', ev: 'Luke 1:19' },
   ];
 
   for (const rel of relationships) {
     const sourceChar = createdCharacters[rel.source];
     const targetChar = createdCharacters[rel.target];
     
-    if (sourceChar && targetChar) {
-      const relationship = await prisma.characterRelationship.upsert({
+    if (!sourceChar || !targetChar) {
+      throw new Error(`Missing seeded character for relationship ${rel.source} -> ${rel.target}`);
+    }
+
+    const relationship = await prisma.characterRelationship.upsert({
         where: {
           sourceCharacterId_targetCharacterId_relationshipType: {
             sourceCharacterId: sourceChar.id,
@@ -313,21 +398,30 @@ async function main() {
         },
       });
 
-      // Add evidence
-      await prisma.relationshipEvidence.upsert({
-        where: {
-          id: 'temp', // We'll use a composite unique in real implementation
-        },
-        update: {},
-        create: {
+    const verseId = await findVerseId(rel.ev);
+    const existingEvidence = await prisma.relationshipEvidence.findFirst({
+      where: {
+        relationshipId: relationship.id,
+        verseId,
+        supportingNote: rel.ev,
+      },
+    });
+    if (existingEvidence) {
+      await prisma.relationshipEvidence.update({
+        where: { id: existingEvidence.id },
+        data: { reviewStatus: 'approved', evidenceType: 'explicit_statement' },
+      });
+    } else {
+      await prisma.relationshipEvidence.create({
+        data: {
           relationshipId: relationship.id,
-          verseId: '', // Would need actual verse ID
+          verseId,
           evidenceType: 'explicit_statement',
           supportingNote: rel.ev,
           extractionMethod: 'manual',
           reviewStatus: 'approved',
         },
-      }).catch(() => {}); // Ignore duplicate errors for now
+      });
     }
   }
 
@@ -342,8 +436,8 @@ async function main() {
     { parent: 'mahalalel', child: 'jared', ref: 'Genesis 5:15', gen: 5 },
     { parent: 'jared', child: 'enoch', ref: 'Genesis 5:18', gen: 6 },
     { parent: 'enoch', child: 'methuselah', ref: 'Genesis 5:21', gen: 7 },
-    { parent: 'methuselah', child: 'lamech', ref: 'Genesis 5:25', gen: 8 },
-    { parent: 'lamech', child: 'noah', ref: 'Genesis 5:28', gen: 9 },
+    { parent: 'methuselah', child: 'lamech-gen5', ref: 'Genesis 5:25', gen: 8 },
+    { parent: 'lamech-gen5', child: 'noah', ref: 'Genesis 5:28', gen: 9 },
   ];
 
   // First create missing characters for the genealogy
@@ -378,9 +472,12 @@ async function main() {
     const parent = createdCharacters[edge.parent];
     const child = createdCharacters[edge.child];
     
-    if (parent && child) {
-      // Need a verse ID - for now skip verse linkage
-      await prisma.genealogyEdge.upsert({
+    if (!parent || !child) {
+      throw new Error(`Missing seeded character for genealogy edge ${edge.parent} -> ${edge.child}`);
+    }
+
+    const verseId = await findVerseId(edge.ref);
+    await prisma.genealogyEdge.upsert({
         where: {
           parentId_childId_sourceType: {
             parentId: parent.id,
@@ -388,23 +485,32 @@ async function main() {
             sourceType: 'genesis_5',
           },
         },
-        update: {},
+        update: { verseId, generationNumber: edge.gen, notes: edge.ref },
         create: {
           parentId: parent.id,
           childId: child.id,
           sourceType: 'genesis_5',
-          verseId: null,
+          verseId,
           generationNumber: edge.gen,
           confidence: 0.95,
+          notes: edge.ref,
         },
       });
-    }
   }
 
   console.log('✅ Genealogy edges created (Genesis 5)');
 
   // Create Events
-  const events = [
+  const events: {
+    name: string;
+    desc: string;
+    refs: string[];
+    chars: string[];
+    chronologyStart?: number;
+    chronologyEnd?: number;
+    chronologyType?: string;
+    notes?: string;
+  }[] = [
     {
       name: 'Creation',
       desc: 'God creates the heavens and the earth in six days.',
@@ -440,37 +546,79 @@ async function main() {
       desc: 'Jesus born in Bethlehem to Mary and Joseph.',
       refs: ['Matthew 1:18–25', 'Luke 2:1–20'],
       chars: ['jesus'],
+      chronologyStart: -6,
+      chronologyEnd: -4,
+      chronologyType: 'approximate',
+      notes: 'Common historical estimate; the biblical text does not state a calendar year.',
     },
     {
       name: 'Crucifixion and Resurrection',
       desc: 'Jesus crucified, buried, and raised on the third day.',
       refs: ['Matthew 27–28', 'Mark 15–16', 'Luke 23–24', 'John 19–20'],
       chars: ['jesus', 'god'],
+      chronologyStart: 30,
+      chronologyEnd: 33,
+      chronologyType: 'approximate',
+      notes: 'Common historical estimate; the biblical text does not state a calendar year.',
+    },
+    {
+      name: 'Gabriel Announces John’s Birth',
+      desc: 'Gabriel announces to Zechariah that Elizabeth will bear John.',
+      refs: ['Luke 1:11–20'],
+      chars: ['gabriel'],
+    },
+    {
+      name: 'Gabriel Announces Jesus’ Birth',
+      desc: 'Gabriel tells Mary that she will bear Jesus.',
+      refs: ['Luke 1:26–38'],
+      chars: ['gabriel', 'jesus'],
+    },
+    {
+      name: 'Sealing of the 144,000',
+      desc: 'Revelation describes 144,000 sealed from the tribes of Israel and later portrays them with the Lamb.',
+      refs: ['Revelation 7:1–8', 'Revelation 14:1–5'],
+      chars: ['144000', 'lamb'],
+      chronologyType: 'biblical_relative',
     },
   ];
 
   for (const evt of events) {
-    const event = await prisma.biblicalEvent.create({
-      data: {
-        name: evt.name,
-        description: evt.desc,
-        confidence: 0.9,
-        chronologyType: 'biblical_relative',
-      },
+    const eventData = {
+      name: evt.name,
+      description: evt.desc,
+      confidence: 0.9,
+      chronologyStart: evt.chronologyStart ?? null,
+      chronologyEnd: evt.chronologyEnd ?? null,
+      chronologyType: evt.chronologyType ?? 'biblical_relative',
+      notes: evt.notes ?? null,
+    };
+    const existingEvent = await prisma.biblicalEvent.findFirst({
+      where: { name: evt.name },
+      orderBy: { createdAt: 'asc' },
     });
+    const event = existingEvent
+      ? await prisma.biblicalEvent.update({ where: { id: existingEvent.id }, data: eventData })
+      : await prisma.biblicalEvent.create({ data: eventData });
 
     for (const charSlug of evt.chars) {
       const char = createdCharacters[charSlug];
-      if (char) {
-        await prisma.eventParticipant.create({
-          data: {
+      if (!char) throw new Error(`Missing seeded character for event ${evt.name}: ${charSlug}`);
+      await prisma.eventParticipant.upsert({
+        where: {
+          eventId_characterId_role: {
             eventId: event.id,
             characterId: char.id,
-            role: charSlug === 'god' ? 'primary' : 'primary',
-            evidenceReference: evt.refs.join(', '),
+            role: 'primary',
           },
-        });
-      }
+        },
+        update: { evidenceReference: evt.refs.join('; ') },
+        create: {
+          eventId: event.id,
+          characterId: char.id,
+          role: 'primary',
+          evidenceReference: evt.refs.join('; '),
+        },
+      });
     }
   }
 

@@ -5,7 +5,26 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Tabs, TabList, Tab, TabPanels, TabPanel } from '../components/ui/Tabs';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
-import { bibleApi, BiblicalCharacter, CharacterMention, CharacterRelationship, BiblicalEvent } from '../lib/api';
+import { ScriptureReference, ScriptureText, extractScriptureReferences } from '../components/ScriptureReference';
+import {
+  bibleApi,
+  BiblicalCharacter,
+  BiblicalEvent,
+  CharacterGenealogy,
+  CharacterMention,
+  CharacterRelationship,
+} from '../lib/api';
+
+function formatChronology(event: BiblicalEvent): string {
+  if (event.chronologyStart === null) return 'Date not specified in the text';
+
+  const formatYear = (year: number) => `${Math.abs(year)} ${year < 0 ? 'BCE' : 'CE'}`;
+  const range = event.chronologyEnd !== null && event.chronologyEnd !== event.chronologyStart
+    ? `${formatYear(event.chronologyStart)}–${formatYear(event.chronologyEnd)}`
+    : formatYear(event.chronologyStart);
+
+  return event.chronologyType === 'approximate' ? `c. ${range}` : range;
+}
 
 export function CharacterProfilePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -13,49 +32,64 @@ export function CharacterProfilePage() {
   const [mentions, setMentions] = useState<CharacterMention[]>([]);
   const [relationships, setRelationships] = useState<CharacterRelationship[]>([]);
   const [events, setEvents] = useState<BiblicalEvent[]>([]);
-  const [genealogy, setGenealogy] = useState<any>(null);
+  const [genealogy, setGenealogy] = useState<CharacterGenealogy | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
 
-  // Fetch character data
   useEffect(() => {
     if (!slug) return;
 
+    let cancelled = false;
     const loadCharacter = async () => {
       try {
         setLoading(true);
         setError(null);
-        
-        // Fetch character profile
-        const charRes = await bibleApi.searchCharacters(slug);
-        if (!charRes.data || charRes.data.length === 0) throw new Error('Character not found');
-        const characterData = charRes.data[0];
+        const characterResponse = await bibleApi.getCharacter(slug);
+        const characterData = characterResponse.data;
+        if (cancelled) return;
         setCharacter(characterData);
 
-        // Fetch mentions
-        const mentionsRes = await bibleApi.getCharacterMentions(characterData.id);
-        if (mentionsRes) setMentions(mentionsRes.data || []);
+        const [firstMentions, relationshipResponse, eventResponse, ancestorsResponse, descendantsResponse] =
+          await Promise.all([
+            bibleApi.getCharacterMentions(characterData.id, { limit: 200 }),
+            bibleApi.getCharacterRelationships(characterData.id),
+            bibleApi.getCharacterEvents(characterData.id),
+            bibleApi.getCharacterGenealogy(characterData.id, 'ancestors'),
+            bibleApi.getCharacterGenealogy(characterData.id, 'descendants'),
+          ]);
 
-        // Fetch relationships
-        const relRes = await bibleApi.getCharacterRelationships(characterData.id);
-        if (relRes) setRelationships(relRes.data || []);
+        const allMentions = [...firstMentions.data];
+        let offset = firstMentions.meta.offset + firstMentions.data.length;
+        while (firstMentions.meta.hasMore && allMentions.length < firstMentions.meta.total) {
+          const nextPage = await bibleApi.getCharacterMentions(characterData.id, { limit: 200, offset });
+          allMentions.push(...nextPage.data);
+          offset = nextPage.meta.offset + nextPage.data.length;
+          if (!nextPage.meta.hasMore) break;
+        }
 
-        // Fetch events
-        const eventsRes = await bibleApi.getCharacterEvents(characterData.id);
-        if (eventsRes) setEvents(eventsRes.data || []);
-
-        // Fetch genealogy
-        const geneRes = await bibleApi.getCharacterGenealogy(characterData.id);
-        if (geneRes) setGenealogy(geneRes.data);
+        if (cancelled) return;
+        setMentions(allMentions);
+        setRelationships(relationshipResponse.data);
+        setEvents(eventResponse.data);
+        setGenealogy({
+          direction: 'descendants',
+          ancestors: ancestorsResponse.data.ancestors || [],
+          descendants: descendantsResponse.data.descendants || [],
+        });
       } catch (err) {
-        setError('Failed to load character profile');
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load character profile');
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
-    loadCharacter();
+    void loadCharacter();
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   if (loading) {
@@ -77,39 +111,63 @@ export function CharacterProfilePage() {
     );
   }
 
-  // Transform mentions for display
-  const explicitMentions = mentions.map(m => ({
-    ref: `${m.verse.book.abbreviation || m.verse.book.name} ${m.verse.chapterNumber}:${m.verse.verseNumber}`,
-    text: m.verse.text.substring(0, 100) + (m.verse.text.length > 100 ? '...' : ''),
-    type: m.mentionType,
+  const explicitMentions = mentions.map((mention) => ({
+    id: mention.id,
+    ref: `${mention.verse.book.name} ${mention.verse.chapterNumber}:${mention.verse.verseNumber}`,
+    text: mention.verse.text,
+    type: mention.mentionType,
   }));
-
-  // Transform relationships for display
-  const displayRelationships = relationships.map(r => {
-    const isSource = r.sourceCharacter.id === character.id;
-    const otherChar = isSource ? r.targetCharacter : r.sourceCharacter;
+  const explicitMentionCount = mentions.filter((mention) => (
+    mention.mentionType === 'explicit_name' || mention.mentionType === 'verified_alias'
+  )).length;
+  const displayRelationships = relationships.map((relationship) => {
+    const isSource = relationship.sourceCharacter.id === character.id;
+    const otherCharacter = isSource ? relationship.targetCharacter : relationship.sourceCharacter;
+    const inverseTypes: Record<string, string> = {
+      parent: 'child',
+      child: 'parent',
+      creator: 'created',
+      created: 'creator',
+      ancestor: 'descendant',
+      descendant: 'ancestor',
+      reports_to: 'is served by',
+    };
     return {
-      type: r.relationshipType,
-      character: otherChar.canonicalName,
-      slug: otherChar.slug,
-      description: r.description || '',
-      evidence: r.evidences[0]?.verse ? `${r.evidences[0].verse.book.name} ${r.evidences[0].verse.chapterNumber}:${r.evidences[0].verse.verseNumber}` : 'Scripture reference',
+      id: relationship.id,
+      type: isSource
+        ? relationship.relationshipType
+        : inverseTypes[relationship.relationshipType] || relationship.relationshipType,
+      character: otherCharacter.canonicalName,
+      slug: otherCharacter.slug,
+      description: relationship.description || '',
+      evidenceRefs: relationship.evidences.map((evidence) => (
+        evidence.supportingNote
+        || (evidence.verse
+          ? `${evidence.verse.book.name} ${evidence.verse.chapterNumber}:${evidence.verse.verseNumber}`
+          : '')
+      )).filter(Boolean),
     };
   });
 
-  // Transform events for display
-  const displayEvents = events.map(e => ({
-    name: e.name,
-    description: e.description || '',
-    ref: `${e.chronologyStart ? e.chronologyStart + ' BC' : 'Unknown date'}`,
-  }));
-
-  // Transform genealogy for display
+  const uniqueEvents = Array.from(
+    events.reduce((eventMap, event) => {
+      const current = eventMap.get(event.name);
+      if (!current || (current.chronologyStart === null && event.chronologyStart !== null)) {
+        eventMap.set(event.name, event);
+      }
+      return eventMap;
+    }, new Map<string, BiblicalEvent>()).values(),
+  );
+  const keyReferences = Array.from(new Set([
+    ...explicitMentions.map((mention) => mention.ref),
+    ...extractScriptureReferences(character.biography || ''),
+  ])).slice(0, 12);
+  const ancestors = genealogy?.ancestors || [];
   const descendants = genealogy?.descendants || [];
+  const authorityRelationships = displayRelationships.filter((relationship) => relationship.type === 'reports_to');
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
           <nav className="flex gap-2 text-sm text-stone-500 mb-2" aria-label="Breadcrumb">
@@ -123,7 +181,7 @@ export function CharacterProfilePage() {
               {character.characterCategory}
             </Badge>
           </div>
-          <p className="text-stone-600 mt-2 max-w-2xl">{character.description || 'No description available.'}</p>
+          {character.description && <p className="text-stone-600 mt-2 max-w-2xl">{character.description}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to={`/relationships/${character.slug}`}>
@@ -135,73 +193,48 @@ export function CharacterProfilePage() {
         </div>
       </div>
 
-      {/* Tabs */}
       <Tabs value={activeTab} onChange={setActiveTab}>
         <TabList>
           <Tab value="overview">Overview</Tab>
           <Tab value="biography">Biblical Biography</Tab>
-          <Tab value="mentions">Explicit Mentions ({explicitMentions.length})</Tab>
+          <Tab value="mentions">Explicit Mentions ({explicitMentionCount})</Tab>
           <Tab value="relationships">Relationships ({displayRelationships.length})</Tab>
-          <Tab value="events">Events ({displayEvents.length})</Tab>
+          <Tab value="events">Events ({uniqueEvents.length})</Tab>
           <Tab value="genealogy">Genealogy</Tab>
         </TabList>
 
         <TabPanels>
-          {/* Overview */}
           <TabPanel value="overview">
             <div className="grid lg:grid-cols-3 gap-6 mt-6">
               <div className="lg:col-span-2 space-y-6">
                 <Card>
-                  <CardHeader>
-                    <CardTitle>Summary</CardTitle>
-                  </CardHeader>
+                  <CardHeader><CardTitle>Summary</CardTitle></CardHeader>
                   <CardContent>
-                    <p className="text-stone-600 whitespace-pre-line">{character.biography || 'No biography available.'}</p>
+                    {character.description
+                      ? <ScriptureText text={character.description} className="text-stone-600 whitespace-pre-line" />
+                      : <p className="text-stone-500">No summary has been added.</p>}
                   </CardContent>
                 </Card>
 
                 <Card>
-                  <CardHeader>
-                    <CardTitle>Key Scripture References</CardTitle>
-                  </CardHeader>
+                  <CardHeader><CardTitle>Key Scripture References</CardTitle></CardHeader>
                   <CardContent>
-                    <div className="flex flex-wrap gap-2">
-                      {explicitMentions.slice(0, 12).map((v: any, i: number) => {
-                        // Parse reference like "Genesis 1:26" to navigate to Bible page
-                        const match = v.ref.match(/^(.+?)\s+(\d+):(\d+)$/);
-                        if (match) {
-                          const [, bookName, chapterStr] = match;
-                          const chapter = parseInt(chapterStr, 10);
-                          // Convert book name to slug
-                          const bookSlug = bookName.toLowerCase().replace(/\s+/g, '-');
-                          return (
-                            <Link
-                              key={i}
-                              to={`/bible/WEB/${bookSlug}/${chapter}`}
-                              className="badge-link"
-                            >
-                              <Badge variant="outline" className="text-xs cursor-pointer hover:bg-primary-50 hover:text-primary-700">
-                                {v.ref}
-                              </Badge>
-                            </Link>
-                          );
-                        }
-                        return (
-                          <Badge key={i} variant="outline" className="text-xs cursor-pointer hover:bg-primary-50 hover:text-primary-700">
-                            {v.ref}
-                          </Badge>
-                        );
-                      })}
-                    </div>
+                    {keyReferences.length > 0 ? (
+                      <div className="flex flex-wrap gap-x-4 gap-y-2">
+                        {keyReferences.map((reference) => (
+                          <ScriptureReference key={reference} reference={reference} />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-stone-500">No key references have been curated.</p>
+                    )}
                   </CardContent>
                 </Card>
               </div>
 
               <div className="space-y-4">
                 <Card>
-                  <CardHeader>
-                    <CardTitle>Quick Actions</CardTitle>
-                  </CardHeader>
+                  <CardHeader><CardTitle>Quick Actions</CardTitle></CardHeader>
                   <CardContent className="space-y-2">
                     <Link to={`/relationships/${character.slug}`} className="block">
                       <Button variant="outline" className="w-full justify-start">View Relationship Map</Button>
@@ -209,31 +242,27 @@ export function CharacterProfilePage() {
                     <Link to={`/genealogy/${character.slug}`} className="block">
                       <Button variant="outline" className="w-full justify-start">Explore Genealogy</Button>
                     </Link>
-                    <Button variant="secondary" className="w-full justify-start">Compare Translations</Button>
-                    <Button variant="secondary" className="w-full justify-start">Export Profile</Button>
                   </CardContent>
                 </Card>
 
                 <Card>
-                  <CardHeader>
-                    <CardTitle>Identity</CardTitle>
-                  </CardHeader>
+                  <CardHeader><CardTitle>Identity</CardTitle></CardHeader>
                   <CardContent className="space-y-2 text-sm">
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-3">
                       <span className="text-stone-500">Canonical Name</span>
-                      <span className="font-medium">{character.canonicalName}</span>
+                      <span className="font-medium text-right">{character.canonicalName}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-stone-500">Category</span>
                       <Badge variant="outline" size="sm">{character.characterCategory}</Badge>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-stone-500">Mentions</span>
-                      <span className="font-medium">{character._count.mentions}</span>
+                      <span className="text-stone-500">Indexed mentions</span>
+                      <span className="font-medium">{explicitMentionCount}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-stone-500">Relationships</span>
-                      <span className="font-medium">{character._count.sourceRelationships + character._count.targetRelationships}</span>
+                      <span className="font-medium">{displayRelationships.length}</span>
                     </div>
                   </CardContent>
                 </Card>
@@ -241,127 +270,193 @@ export function CharacterProfilePage() {
             </div>
           </TabPanel>
 
-          {/* Biography */}
           <TabPanel value="biography">
             <Card className="mt-6">
               <CardContent className="prose prose-stone max-w-none">
-                <p className="whitespace-pre-line">{character.biography || 'No biography available.'}</p>
+                {character.biography
+                  ? <ScriptureText text={character.biography} className="whitespace-pre-line" />
+                  : <p className="text-stone-500">No Biblical biography has been added.</p>}
               </CardContent>
             </Card>
           </TabPanel>
 
-          {/* Explicit Mentions */}
           <TabPanel value="mentions">
             <Card className="mt-6">
               <CardContent>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-stone-200 text-left text-stone-500">
-                        <th className="pb-2 font-medium">Reference</th>
-                        <th className="pb-2 font-medium">Verse Text</th>
-                        <th className="pb-2 font-medium">Type</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {explicitMentions.map((m: any, i: number) => (
-                        <tr key={i} className="border-b border-stone-100 hover:bg-stone-50">
-                          <td className="py-2 font-medium text-stone-700">{m.ref}</td>
-                          <td className="py-2 text-stone-600 max-w-md truncate">{m.text}</td>
-                          <td className="py-2">
-                            <Badge variant="outline" size="sm">{m.type.replace('_', ' ')}</Badge>
-                          </td>
+                <p className="mb-4 text-sm text-stone-500">
+                  {explicitMentionCount} indexed named mentions across {explicitMentions.length} verse references. The current seed is curated and is not an exhaustive concordance.
+                </p>
+                {explicitMentions.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-stone-200 text-left text-stone-500">
+                          <th className="pb-2 font-medium">Reference</th>
+                          <th className="pb-2 font-medium">Verse Text</th>
+                          <th className="pb-2 font-medium">Type</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {explicitMentions.map((mention) => (
+                          <tr key={mention.id} className="border-b border-stone-100 hover:bg-stone-50">
+                            <td className="py-2 pr-4 font-medium whitespace-nowrap">
+                              <ScriptureReference reference={mention.ref} />
+                            </td>
+                            <td className="py-2 pr-4 text-stone-600 max-w-2xl">{mention.text}</td>
+                            <td className="py-2 whitespace-nowrap">
+                              <Badge variant="outline" size="sm">{mention.type.replace(/_/g, ' ')}</Badge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-stone-500">No explicit mentions have been indexed for this character.</p>
+                )}
               </CardContent>
             </Card>
           </TabPanel>
 
-          {/* Relationships */}
           <TabPanel value="relationships">
             <Card className="mt-6">
               <CardContent>
-                <div className="space-y-4">
-                  {displayRelationships.map((r: any, i: number) => (
-                    <div key={i} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 bg-stone-50 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <Badge variant="primary">{r.type}</Badge>
-                        <Link to={`/characters/${r.slug}`} className="font-medium text-stone-900 hover:text-primary-600">
-                          {r.character}
-                        </Link>
-                      </div>
-                      <div className="flex items-center gap-3 text-sm">
-                        <span className="text-stone-600">{r.description}</span>
-                        <Badge variant="outline" size="sm">{r.evidence}</Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabPanel>
-
-          {/* Events */}
-          <TabPanel value="events">
-            <Card className="mt-6">
-              <CardContent>
-                <div className="space-y-4">
-                  {displayEvents.map((e: any, i: number) => (
-                    <div key={i} className="p-4 bg-stone-50 rounded-lg">
-                      <h4 className="font-medium text-stone-900">{e.name}</h4>
-                      <p className="text-sm text-stone-600 mt-1">{e.description}</p>
-                      <Badge variant="outline" size="sm" className="mt-2">{e.ref}</Badge>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabPanel>
-
-          {/* Genealogy */}
-          <TabPanel value="genealogy">
-            <Card className="mt-6">
-              <CardContent className="space-y-6">
-                <div>
-                  <h4 className="font-medium text-stone-900 mb-3">Spouse</h4>
-                  {(() => {
-                    const spouseRel = displayRelationships.find(r => r.type === 'spouse');
-                    if (spouseRel) {
-                      return (
-                        <Link to={`/characters/${spouseRel.slug}`} className="inline-block">
-                          <Badge variant="primary" className="cursor-pointer hover:bg-primary-600 hover:text-white">
-                            {spouseRel.character}
-                          </Badge>
-                        </Link>
-                      );
-                    }
-                    return <Badge variant="outline">No spouse recorded</Badge>;
-                  })()}
-                </div>
-
-                <div>
-                  <h4 className="font-medium text-stone-900 mb-3">Descendants (Genesis 5 Line)</h4>
-                  <div className="space-y-2">
-                    {descendants.map((d: any, i: number) => (
-                      <div key={i} className="flex items-center justify-between p-3 bg-stone-50 rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <Badge variant="outline" size="sm">Gen {d.generation}</Badge>
-                          <Link to={`/characters/${d.slug || d.name.toLowerCase()}`} className="font-medium text-stone-900 hover:text-primary-600">
-                            {d.name}
+                {displayRelationships.length > 0 ? (
+                  <div className="space-y-4">
+                    {displayRelationships.map((relationship) => (
+                      <div key={relationship.id} className="p-4 bg-stone-50 rounded-lg">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <Badge variant="primary">{relationship.type.replace(/_/g, ' ')}</Badge>
+                          <Link to={`/characters/${relationship.slug}`} className="font-medium text-stone-900 hover:text-primary-600">
+                            {relationship.character}
                           </Link>
                         </div>
-                        <Badge variant="outline" size="sm">{d.verseRef || ''}</Badge>
+                        {relationship.description && <p className="mt-2 text-sm text-stone-600">{relationship.description}</p>}
+                        {relationship.evidenceRefs.length > 0 ? (
+                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                            {relationship.evidenceRefs.map((reference, index) => (
+                              <ScriptureText key={`${relationship.id}-${index}`} text={reference} />
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-sm text-stone-500">No verse evidence has been attached.</p>
+                        )}
                       </div>
                     ))}
                   </div>
-                </div>
+                ) : (
+                  <p className="text-stone-500">No verified relationships are recorded for this character.</p>
+                )}
+              </CardContent>
+            </Card>
+          </TabPanel>
+
+          <TabPanel value="events">
+            <Card className="mt-6">
+              <CardContent>
+                {uniqueEvents.length > 0 ? (
+                  <div className="space-y-4">
+                    {uniqueEvents.map((event) => (
+                      <div key={event.id} className="p-4 bg-stone-50 rounded-lg">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <h4 className="font-medium text-stone-900">{event.name}</h4>
+                          <Badge variant="outline" size="sm">{formatChronology(event)}</Badge>
+                        </div>
+                        {event.description && <p className="text-sm text-stone-600 mt-1">{event.description}</p>}
+                        {event.notes && <p className="text-xs text-stone-500 mt-1">{event.notes}</p>}
+                        {event.evidenceReference ? (
+                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                            <ScriptureText text={event.evidenceReference} />
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-sm text-stone-500">No verse reference has been attached.</p>
+                        )}
+                        {event.role && <p className="mt-2 text-xs text-stone-500">Role: {event.role.replace(/_/g, ' ')}</p>}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-stone-500">No events are recorded for this character.</p>
+                )}
+              </CardContent>
+            </Card>
+          </TabPanel>
+
+          <TabPanel value="genealogy">
+            <Card className="mt-6">
+              <CardContent className="space-y-6">
+                {authorityRelationships.length > 0 && (
+                  <section>
+                    <h4 className="font-medium text-stone-900 mb-3">Heavenly authority and service</h4>
+                    <p className="mb-3 text-sm text-stone-500">
+                      This records service or authority, not biological ancestry.
+                    </p>
+                    {authorityRelationships.map((relationship) => (
+                      <div key={relationship.id} className="p-3 bg-stone-50 rounded-lg">
+                        <Link to={`/characters/${relationship.slug}`} className="font-medium text-stone-900 hover:text-primary-600">
+                          {relationship.character}
+                        </Link>
+                        {relationship.evidenceRefs.map((reference, index) => (
+                          <span key={`${relationship.id}-${index}`} className="ml-3 text-sm">
+                            <ScriptureText text={reference} />
+                          </span>
+                        ))}
+                      </div>
+                    ))}
+                  </section>
+                )}
+
+                <section>
+                  <h4 className="font-medium text-stone-900 mb-3">Spouse</h4>
+                  {(() => {
+                    const spouse = displayRelationships.find((relationship) => relationship.type === 'spouse');
+                    return spouse
+                      ? <Link to={`/characters/${spouse.slug}`} className="font-medium text-primary-700 hover:underline">{spouse.character}</Link>
+                      : <span className="text-sm text-stone-500">No spouse recorded.</span>;
+                  })()}
+                </section>
+
+                <section>
+                  <h4 className="font-medium text-stone-900 mb-3">Ancestors</h4>
+                  {ancestors.length > 0 ? (
+                    <div className="space-y-2">
+                      {ancestors.map((ancestor) => (
+                        <div key={`${ancestor.id}-${ancestor.generation}`} className="flex flex-wrap items-center gap-3 p-3 bg-stone-50 rounded-lg">
+                          <Badge variant="outline" size="sm">Generation {Math.abs(ancestor.generation)}</Badge>
+                          <Link to={`/characters/${ancestor.slug}`} className="font-medium text-stone-900 hover:text-primary-600">
+                            {ancestor.name}
+                          </Link>
+                          {ancestor.verseRef && <ScriptureReference reference={ancestor.verseRef} />}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-stone-500">No biological genealogy is recorded.</p>
+                  )}
+                </section>
+
+                <section>
+                  <h4 className="font-medium text-stone-900 mb-3">Descendants</h4>
+                  {descendants.length > 0 ? (
+                    <div className="space-y-2">
+                      {descendants.map((descendant) => (
+                        <div key={`${descendant.id}-${descendant.generation}`} className="flex flex-wrap items-center gap-3 p-3 bg-stone-50 rounded-lg">
+                          <Badge variant="outline" size="sm">Generation {descendant.generation}</Badge>
+                          <Link to={`/characters/${descendant.slug}`} className="font-medium text-stone-900 hover:text-primary-600">
+                            {descendant.name}
+                          </Link>
+                          {descendant.verseRef && <ScriptureReference reference={descendant.verseRef} />}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-stone-500">No descendants are recorded.</p>
+                  )}
+                </section>
 
                 <div className="pt-4 border-t border-stone-200">
                   <Link to={`/genealogy/${character.slug}`}>
-                    <Button>Open Full Genealogy Explorer →</Button>
+                    <Button>Open Full Genealogy Explorer</Button>
                   </Link>
                 </div>
               </CardContent>

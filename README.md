@@ -22,7 +22,7 @@ An interactive Bible knowledge and exploration platform featuring the World Engl
 - **Results**: Paginated with highlighted matches
 
 ### 👥 Character Profiles
-- **202+ Biblical Characters**: From Adam to John of Patmos
+- **301 Biblical Characters**: Browse and search the complete seeded directory
 - **Comprehensive Data**: Biography, aliases, explicit verse mentions (30+ for Adam)
 - **Relationships**: 187 verified relationships (spouse, parent, sibling, mentor, enemy, etc.)
 - **Genealogy**: Genesis 5 line (Adam → Noah) + Abraham line
@@ -88,9 +88,15 @@ bible-visuals/
 
 ### Start Application
 ```bash
-cd bible-visuals/docker
-docker compose up -d
+bash setup.sh
 ```
+
+The setup script builds and starts the Docker services, installs dependencies, synchronizes the Prisma schema, imports the WEB Bible verses, seeds the character data, and verifies the API is ready. To choose a PostgreSQL password, pass it as the first argument:
+```bash
+bash setup.sh your_postgres_password
+```
+
+Character summaries, biographies, relationship and genealogy evidence, events, and curated explicit-mention references are seeded into PostgreSQL after the WEB verses are imported. The setup includes the 144,000 references in Revelation 7 and 14; keep future profile data in the seed scripts so it is included on new installations. Historical dates shown as approximate are estimates, and events without a supported calendar year remain undated.
 
 ### Access Points
 | Service | URL | Port |

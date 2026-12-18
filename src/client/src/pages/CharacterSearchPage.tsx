@@ -19,9 +19,22 @@ export function CharacterSearchPage() {
         setLoading(true);
         setError(null);
         
-        // Fetch all characters (using empty search to get all)
-        const response = await bibleApi.searchCharacters('a');
-        setAllCharacters(response.data || []);
+        const pageSize = 100;
+        const characters: BiblicalCharacter[] = [];
+        let offset = 0;
+        let hasMore = true;
+
+        while (hasMore) {
+          const response = await bibleApi.getCharacters({ limit: pageSize, offset });
+          if (response.meta.hasMore && response.data.length === 0) {
+            throw new Error('Character pagination returned no results before completion');
+          }
+          characters.push(...response.data);
+          offset += response.data.length;
+          hasMore = response.meta.hasMore;
+        }
+
+        setAllCharacters(characters);
       } catch (err) {
         setError('Failed to load characters');
         setAllCharacters([]);

@@ -1,4 +1,4 @@
-const API_BASE = (import.meta as any).env?.VITE_API_URL || 'http://localhost:4001';
+const API_BASE = (import.meta as any).env?.VITE_API_URL || '';
 
 async function fetchApi<T>(endpoint: string): Promise<T> {
   const response = await fetch(`${API_BASE}${endpoint}`);
@@ -126,7 +126,16 @@ export interface CharacterRelationship {
   confidence: number;
   sourceCharacter: { id: string; canonicalName: string; slug: string; characterCategory: string };
   targetCharacter: { id: string; canonicalName: string; slug: string; characterCategory: string };
-  evidences: any[];
+  evidences: {
+    id: string;
+    supportingNote: string | null;
+    verse: {
+      id: string;
+      chapterNumber: number;
+      verseNumber: number;
+      book: { id: string; name: string; abbreviation: string | null };
+    } | null;
+  }[];
 }
 
 export interface BiblicalEvent {
@@ -136,7 +145,16 @@ export interface BiblicalEvent {
   chronologyStart: number | null;
   chronologyEnd: number | null;
   chronologyType: string | null;
+  notes: string | null;
   confidence: number;
+  role: string;
+  evidenceReference: string | null;
+}
+
+export interface CharacterGenealogy {
+  direction: 'ancestors' | 'descendants';
+  ancestors?: { id: string; name: string; slug: string; generation: number; verseRef: string | null }[];
+  descendants?: { id: string; name: string; slug: string; generation: number; verseRef: string | null }[];
 }
 
 export const bibleApi = {
@@ -171,6 +189,12 @@ export const bibleApi = {
     if (context) search.set('context', context.toString());
     return fetchApi<{ data: { verse: BibleVerse; context: { before: BibleVerse[]; after: BibleVerse[] } } }>(`/api/verses/${id}?${search.toString()}`);
   },
+  getVerseByReference: (book: string, chapter: number, verse: number) => {
+    const bookSlug = book.toLowerCase().trim().replace(/[\s.]+/g, '-');
+    return fetchApi<{ data: BibleVerse & { book: BibleBook } }>(
+      `/api/verses/by-reference/${encodeURIComponent(bookSlug)}/${chapter}/${verse}?translation=WEB`,
+    );
+  },
 
   // Search
   searchVerses: (params: { q: string; translation?: string; testament?: 'OT' | 'NT'; book?: string; chapter?: number; limit?: number; offset?: number }) => {
@@ -189,9 +213,31 @@ export const bibleApi = {
   getBookChapters: (bookId: string) => fetchApi<{ data: { book: BibleBook; chapters: { number: number; verseCount: number }[] } }>(`/api/books/${bookId}/chapters`),
 
   // Characters
+  getCharacters: (params: { limit: number; offset: number }) => {
+    const search = new URLSearchParams({
+      limit: params.limit.toString(),
+      offset: params.offset.toString(),
+    });
+    return fetchApi<{
+      data: BiblicalCharacter[];
+      meta: { total: number; limit: number; offset: number; hasMore: boolean };
+    }>(`/api/characters?${search.toString()}`);
+  },
+  getCharacter: (identifier: string) =>
+    fetchApi<{ data: BiblicalCharacter }>(`/api/characters/${encodeURIComponent(identifier)}`),
   searchCharacters: (q: string) => fetchApi<{ data: BiblicalCharacter[] }>(`/api/characters/search?q=${encodeURIComponent(q)}`),
-  getCharacterMentions: (id: string) => fetchApi<{ data: CharacterMention[] }>(`/api/characters/${id}/mentions`),
+  getCharacterMentions: (id: string, params: { limit?: number; offset?: number } = {}) => {
+    const search = new URLSearchParams({
+      limit: (params.limit ?? 100).toString(),
+      offset: (params.offset ?? 0).toString(),
+    });
+    return fetchApi<{
+      data: CharacterMention[];
+      meta: { total: number; limit: number; offset: number; hasMore: boolean };
+    }>(`/api/characters/${id}/mentions?${search.toString()}`);
+  },
   getCharacterRelationships: (id: string) => fetchApi<{ data: CharacterRelationship[] }>(`/api/characters/${id}/relationships`),
   getCharacterEvents: (id: string) => fetchApi<{ data: BiblicalEvent[] }>(`/api/characters/${id}/events`),
-  getCharacterGenealogy: (id: string) => fetchApi<{ data: any }>(`/api/characters/${id}/genealogy`),
+  getCharacterGenealogy: (id: string, direction: 'ancestors' | 'descendants' = 'descendants') =>
+    fetchApi<{ data: CharacterGenealogy }>(`/api/characters/${id}/genealogy?direction=${direction}`),
 };
