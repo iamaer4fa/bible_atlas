@@ -1,0 +1,41 @@
+{
+  "name": "bible-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive Bible knowledge and exploration application",
+  "workspaces": [
+    "src/client",
+    "src/server",
+    "src/shared"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "npm run dev --workspace=src/server",
+    "dev:client": "npm run dev --workspace=src/client",
+    "build": "npm run build --workspaces",
+    "build:server": "npm run build --workspace=src/server",
+    "build:client": "npm run build --workspace=src/client",
+    "test": "npm run test --workspaces",
+    "test:server": "npm run test --workspace=src/server",
+    "test:client": "npm run test --workspace=src/client",
+    "lint": "npm run lint --workspaces",
+    "db:generate": "npm run db:generate --workspace=src/server",
+    "db:push": "npm run db:push --workspace=src/server",
+    "db:migrate": "npm run db:migrate --workspace=src/server",
+    "db:studio": "npm run db:studio --workspace=src/server",
+    "db:seed": "npm run db:seed --workspace=src/server",
+    "import:bible": "npm run import:bible --workspace=src/server",
+    "docker:up": "cd docker && docker compose up -d",
+    "docker:down": "cd docker && docker compose down",
+    "docker:logs": "cd docker && docker compose logs -f",
+    "docker:build": "cd docker && docker compose build",
+    "docker:ps": "cd docker && docker compose ps"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "packageManager": "npm@11.19.0"
+}

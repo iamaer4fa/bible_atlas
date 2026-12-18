@@ -1,0 +1,15 @@
+import { FastifyInstance } from 'fastify';
+import { bibleRoutes } from './bible.js';
+import { characterRoutes } from './characters.js';
+import { relationshipRoutes } from './relationships.js';
+import { genealogyRoutes } from './genealogy.js';
+import { eventRoutes } from './events.js';
+
+export default async function routes(fastify: FastifyInstance) {
+  // Register all route modules
+  await fastify.register(bibleRoutes);
+  await fastify.register(characterRoutes);
+  await fastify.register(relationshipRoutes);
+  await fastify.register(genealogyRoutes);
+  await fastify.register(eventRoutes);
+}

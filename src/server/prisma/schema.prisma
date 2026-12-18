@@ -1,0 +1,336 @@
+// Bible Atlas - Prisma Schema
+// Generated from docs/database-schema.md
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// BIBLE DATA
+// ============================================
+
+model BibleTranslation {
+  id                String   @id @default(uuid())
+  name              String
+  abbreviation      String   @unique
+  language          String   @default("en")
+  license           String
+  copyrightNotice   String?  @map("copyright_notice")
+  sourceUri         String?  @map("source_uri")
+  importVersion     String?  @map("import_version")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  books  BibleBook[]
+  verses BibleVerse[]
+  primaryCharacters BiblicalCharacter[]
+
+  @@map("bible_translation")
+}
+
+model BibleBook {
+  id               String   @id @default(uuid())
+  translationId    String   @map("translation_id")
+  canonicalOrder   Int      @map("canonical_order")
+  name             String
+  testament        String   // 'OT' or 'NT'
+  chapterCount     Int      @map("chapter_count")
+  canonProfile     String   @default("protestant") @map("canon_profile")
+  abbreviation     String?
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  translation BibleTranslation @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  verses      BibleVerse[]
+
+  @@unique([translationId, canonicalOrder])
+  @@unique([translationId, name])
+  @@index([testament])
+  @@map("bible_book")
+}
+
+model BibleVerse {
+  id              String   @id @default(uuid())
+  translationId   String   @map("translation_id")
+  bookId          String   @map("book_id")
+  chapterNumber   Int      @map("chapter_number")
+  verseNumber     Int      @map("verse_number")
+  text            String   @db.Text
+  formattedHtml   String?  @map("formatted_html") @db.Text
+  searchVector    Unsupported("tsvector")? @map("search_vector")
+  sourceMetadata  Json?    @map("source_metadata")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  translation BibleTranslation @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  book        BibleBook      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  mentions    CharacterMention[]
+  genealogyEdges GenealogyEdge[] @relation("GenealogyVerses")
+  relationshipEvidences RelationshipEvidence[]
+
+  @@unique([translationId, bookId, chapterNumber, verseNumber])
+  @@index([translationId, chapterNumber, verseNumber])
+  @@index([bookId, chapterNumber])
+  @@map("bible_verse")
+}
+
+// ============================================
+// CHARACTER DATA
+// ============================================
+
+model BiblicalCharacter {
+  id                    String   @id @default(uuid())
+  canonicalName         String   @map("canonical_name")
+  slug                  String   @unique
+  description           String?  @db.Text
+  characterCategory     String   @map("character_category") // human, divine, angelic, group, symbolic
+  biography             String?  @db.Text
+  dataStatus            String   @default("draft") @map("data_status") // draft, verified, disputed, merged
+  primaryTranslationId  String?  @map("primary_translation_id")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  primaryTranslation BibleTranslation? @relation(fields: [primaryTranslationId], references: [id])
+  aliases            CharacterAlias[]
+  mentions           CharacterMention[]
+  sourceRelationships CharacterRelationship[] @relation("SourceCharacter")
+  targetRelationships CharacterRelationship[] @relation("TargetCharacter")
+  eventParticipants  EventParticipant[]
+  genealogyParent    GenealogyEdge[] @relation("GenealogyParent")
+  genealogyChild     GenealogyEdge[] @relation("GenealogyChild")
+  genealogySpouse    GenealogyEdge[] @relation("GenealogySpouse")
+  aiContent          AIGeneratedContent[]
+
+  @@index([canonicalName])
+  @@index([characterCategory])
+  @@index([dataStatus])
+  @@map("biblical_character")
+}
+
+model CharacterAlias {
+  id               String   @id @default(uuid())
+  characterId      String   @map("character_id")
+  alias            String
+  language         String   @default("en")
+  aliasType        String   @map("alias_type") // birth_name, later_name, title, epithet, transliteration, variant_spelling
+  sourceReference  String?  @map("source_reference")
+  isPrimary        Boolean  @default(false) @map("is_primary")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  character BiblicalCharacter @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, alias, language])
+  @@index([alias])
+  @@map("character_alias")
+}
+
+model CharacterMention {
+  id               String   @id @default(uuid())
+  characterId      String   @map("character_id")
+  verseId          String   @map("verse_id")
+  surfaceForm      String   @map("surface_form")
+  mentionType      String   @map("mention_type") // explicit_name, verified_alias, contextual_reference, interpretive_allusion
+  confidence       Decimal  @default(1.0) @db.Decimal(3,2)
+  extractionMethod String   @map("extraction_method") // manual, rule_based, ai_assisted, hybrid
+  reviewStatus     String   @default("pending") @map("review_status") // pending, approved, rejected, needs_review
+  notes            String?  @db.Text
+  createdAt        DateTime @default(now()) @map("created_at")
+  reviewedAt       DateTime? @map("reviewed_at")
+  reviewedBy       String?  @map("reviewed_by")
+
+  character BiblicalCharacter @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  verse     BibleVerse      @relation(fields: [verseId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, verseId, surfaceForm])
+  @@index([verseId])
+  @@index([characterId])
+  @@index([mentionType])
+  @@index([reviewStatus])
+  @@map("character_mention")
+}
+
+// ============================================
+// RELATIONSHIPS
+// ============================================
+
+model CharacterRelationship {
+  id                     String   @id @default(uuid())
+  sourceCharacterId      String   @map("source_character_id")
+  targetCharacterId      String   @map("target_character_id")
+  relationshipType       String   @map("relationship_type") // parent, child, spouse, sibling, creator, created, friend, enemy, ruler, subject, encounter, companion, ancestor, descendant
+  relationshipDirection  String   @default("unidirectional") @map("relationship_direction") // unidirectional, bidirectional
+  evidenceStatus         String   @default("proposed") @map("evidence_status") // proposed, verified, disputed, rejected
+  description            String?  @db.Text
+  confidence             Decimal  @default(0.8) @db.Decimal(3,2)
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  sourceCharacter BiblicalCharacter @relation("SourceCharacter", fields: [sourceCharacterId], references: [id], onDelete: Cascade)
+  targetCharacter BiblicalCharacter @relation("TargetCharacter", fields: [targetCharacterId], references: [id], onDelete: Cascade)
+  evidences       RelationshipEvidence[]
+
+  @@unique([sourceCharacterId, targetCharacterId, relationshipType])
+  @@index([sourceCharacterId])
+  @@index([targetCharacterId])
+  @@index([relationshipType])
+  @@index([evidenceStatus])
+  @@map("character_relationship")
+}
+
+model RelationshipEvidence {
+  id                String   @id @default(uuid())
+  relationshipId    String   @map("relationship_id")
+  verseId           String   @map("verse_id")
+  evidenceType      String   @map("evidence_type") // explicit_statement, narrative_implication, genealogical_record, title_reference, dialogue
+  supportingNote    String?  @map("supporting_note") @db.Text
+  extractionMethod  String   @map("extraction_method") // manual, rule_based, ai_assisted
+  reviewStatus      String   @default("pending") @map("review_status") // pending, approved, rejected
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  relationship CharacterRelationship @relation(fields: [relationshipId], references: [id], onDelete: Cascade)
+  verse        BibleVerse           @relation(fields: [verseId], references: [id], onDelete: Cascade)
+
+  @@index([relationshipId])
+  @@index([verseId])
+  @@index([evidenceType])
+  @@index([reviewStatus])
+  @@map("relationship_evidence")
+}
+
+// ============================================
+// GENEALOGY
+// ============================================
+
+model GenealogyEdge {
+  id               String   @id @default(uuid())
+  parentId         String   @map("parent_id")
+  childId          String   @map("child_id")
+  spouseId         String?  @map("spouse_id")
+  sourceType       String   @map("source_type") // genesis_5, genesis_11, luke_3, etc.
+  verseId          String?  @map("verse_id")
+  generationNumber Int?     @map("generation_number")
+  confidence       Decimal  @default(0.9) @db.Decimal(3,2)
+  notes            String?  @db.Text
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  parent  BiblicalCharacter @relation("GenealogyParent", fields: [parentId], references: [id], onDelete: Cascade)
+  child   BiblicalCharacter @relation("GenealogyChild", fields: [childId], references: [id], onDelete: Cascade)
+  spouse  BiblicalCharacter? @relation("GenealogySpouse", fields: [spouseId], references: [id], onDelete: SetNull)
+  verse   BibleVerse?        @relation("GenealogyVerses", fields: [verseId], references: [id], onDelete: SetNull)
+
+  @@unique([parentId, childId, sourceType])
+  @@index([parentId])
+  @@index([childId])
+  @@index([spouseId])
+  @@index([sourceType])
+  @@index([generationNumber])
+  @@map("genealogy_edge")
+}
+
+// ============================================
+// EVENTS & GEOGRAPHY
+// ============================================
+
+model BiblicalEvent {
+  id               String   @id @default(uuid())
+  name             String
+  description      String?  @db.Text
+  chronologyStart  Int?     @map("chronology_start")
+  chronologyEnd    Int?     @map("chronology_end")
+  chronologyType   String?  @map("chronology_type") // exact, approximate, biblical_relative, unknown
+  confidence       Decimal  @default(0.7) @db.Decimal(3,2)
+  notes            String?  @db.Text
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  participants EventParticipant[]
+  locations    EventLocation[]
+
+  @@index([name])
+  @@index([chronologyStart])
+  @@map("biblical_event")
+}
+
+model EventParticipant {
+  id                String   @id @default(uuid())
+  eventId           String   @map("event_id")
+  characterId       String   @map("character_id")
+  role              String   // primary, secondary, witness, antagonist, narrator
+  evidenceReference String?  @map("evidence_reference")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  event     BiblicalEvent     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  character BiblicalCharacter @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, characterId, role])
+  @@index([eventId])
+  @@index([characterId])
+  @@map("event_participant")
+}
+
+model BiblicalLocation {
+  id                    String   @id @default(uuid())
+  name                  String
+  description           String?  @db.Text
+  ancientRegion         String?  @map("ancient_region")
+  modernIdentification  String?  @map("modern_identification")
+  latitude              Decimal? @db.Decimal(10,7)
+  longitude             Decimal? @db.Decimal(10,7)
+  locationConfidence    String?  @map("location_confidence") // certain, probable, possible, symbolic, unknown
+  notes                 String?  @db.Text
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  eventLocations EventLocation[]
+
+  @@index([name])
+  @@index([ancientRegion])
+  @@index([locationConfidence])
+  @@map("biblical_location")
+}
+
+model EventLocation {
+  id                String   @id @default(uuid())
+  eventId           String   @map("event_id")
+  locationId        String   @map("location_id")
+  evidenceReference String?  @map("evidence_reference")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  event     BiblicalEvent     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  location  BiblicalLocation  @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, locationId])
+  @@index([eventId])
+  @@index([locationId])
+  @@map("event_location")
+}
+
+// ============================================
+// AI-GENERATED CONTENT
+// ============================================
+
+model AIGeneratedContent {
+  id                   String   @id @default(uuid())
+  contentType          String   @map("content_type") // biography, summary, explanation, relationship_description
+  entityType           String   @map("entity_type") // character, event, relationship, location
+  entityId             String   @map("entity_id")
+  content              String   @db.Text
+  supportingVerseIds   String[] @map("supporting_verse_ids")
+  modelName            String   @map("model_name")
+  modelVersion         String?  @map("model_version")
+  promptTemplate       String?  @map("prompt_template") @db.Text
+  generationTimestamp  DateTime @default(now()) @map("generation_timestamp")
+  reviewStatus         String   @default("pending") @map("review_status") // pending, approved, rejected, edited
+  humanEditor          String?  @map("human_editor")
+  reviewNotes          String?  @map("review_notes") @db.Text
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  character BiblicalCharacter? @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@index([entityType, entityId])
+  @@index([contentType])
+  @@index([reviewStatus])
+  @@map("ai_generated_content")
+}

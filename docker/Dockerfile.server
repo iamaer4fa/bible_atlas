@@ -1,0 +1,60 @@
+# Bible Atlas API - Multi-stage Dockerfile
+
+# Base image - use Debian slim for OpenSSL 3.0 compatibility
+FROM node:22-slim AS base
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+
+# Dependencies stage
+FROM base AS deps
+WORKDIR /app
+
+# Copy package files
+COPY src/server/package.json ./
+
+# Install dependencies
+RUN npm install --legacy-peer-deps
+
+# Generate Prisma Client
+COPY src/server/prisma ./prisma/
+RUN npx prisma generate
+
+# Builder stage
+FROM base AS builder
+WORKDIR /app
+
+# Copy node_modules from deps
+COPY --from=deps /app/node_modules ./node_modules
+
+# Copy source code
+COPY src/server/ ./
+COPY src/server/scripts/ ./scripts/
+
+# Build TypeScript
+RUN npm run build
+
+# Runner stage
+FROM base AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+# Create non-root user
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 fastify
+
+# Copy built application
+COPY --from=builder --chown=fastify:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=fastify:nodejs /app/dist ./dist
+COPY --from=builder --chown=fastify:nodejs /app/package.json ./
+COPY --from=builder --chown=fastify:nodejs /app/prisma ./prisma/
+COPY --from=builder --chown=fastify:nodejs /app/scripts ./scripts
+
+USER fastify
+
+EXPOSE 4001
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:4001/health || exit 1
+
+CMD ["node", "dist/server.js"]

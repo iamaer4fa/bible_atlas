@@ -1,0 +1,338 @@
+import { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { PrismaClient, Prisma } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+const characterQuerySchema = z.object({
+  q: z.string().optional(),
+  category: z.enum(['human', 'divine', 'angelic', 'group', 'symbolic']).optional(),
+  status: z.enum(['draft', 'verified', 'disputed', 'merged']).optional(),
+  limit: z.coerce.number().int().positive().max(100).default(50),
+  offset: z.coerce.number().int().nonnegative().default(0),
+});
+
+const characterParamsSchema = z.object({
+  id: z.string().uuid(),
+  slug: z.string().optional(),
+});
+
+const mentionsQuerySchema = z.object({
+  type: z.enum(['explicit_name', 'verified_alias', 'contextual_reference', 'interpretive_allusion']).optional(),
+  testament: z.enum(['OT', 'NT']).optional(),
+  book: z.string().optional(),
+  status: z.enum(['pending', 'approved', 'rejected', 'needs_review']).default('approved'),
+  limit: z.coerce.number().int().positive().max(200).default(100),
+  offset: z.coerce.number().int().nonnegative().default(0),
+});
+
+export async function characterRoutes(fastify: FastifyInstance) {
+  // GET /api/characters
+  fastify.get('/characters', async (request) => {
+    const query = characterQuerySchema.parse(request.query);
+    
+    const where: any = {};
+    if (query.q) {
+      where.OR = [
+        { canonicalName: { contains: query.q, mode: 'insensitive' } },
+        { description: { contains: query.q, mode: 'insensitive' } },
+        { aliases: { some: { alias: { contains: query.q, mode: 'insensitive' } } } },
+      ];
+    }
+    if (query.category) where.characterCategory = query.category;
+    if (query.status) where.dataStatus = query.status;
+
+    const [characters, total] = await Promise.all([
+      prisma.biblicalCharacter.findMany({
+        where,
+        orderBy: { canonicalName: 'asc' },
+        take: query.limit,
+        skip: query.offset,
+        include: {
+          _count: { select: { mentions: true, sourceRelationships: true } },
+        },
+      }),
+      prisma.biblicalCharacter.count({ where }),
+    ]);
+
+    return {
+      data: characters,
+      meta: { total, limit: query.limit, offset: query.offset, hasMore: query.offset + characters.length < total },
+    };
+  });
+
+  // GET /api/characters/search
+  fastify.get('/characters/search', async (request) => {
+    const { q, limit = '10' } = request.query as { q?: string; limit?: string };
+    
+    if (!q || q.length < 1) {
+      return { data: [] };
+    }
+
+    const characters = await prisma.biblicalCharacter.findMany({
+      where: {
+        OR: [
+          { canonicalName: { contains: q, mode: 'insensitive' } },
+          { aliases: { some: { alias: { contains: q, mode: 'insensitive' } } } },
+        ],
+        dataStatus: { in: ['verified', 'draft'] },
+      },
+      orderBy: { canonicalName: 'asc' },
+      take: parseInt(limit, 10),
+      select: {
+        id: true,
+        canonicalName: true,
+        slug: true,
+        description: true,
+        characterCategory: true,
+        dataStatus: true,
+        _count: { select: { mentions: true } },
+      },
+    });
+
+    return { data: characters };
+  });
+
+  // GET /api/characters/:id
+  fastify.get('/characters/:identifier', async (request, reply) => {
+    const { identifier } = request.params as { identifier: string };
+    
+    // Try UUID first, then slug
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
+    
+    const character = await prisma.biblicalCharacter.findUnique({
+      where: isUuid ? { id: identifier } : { slug: identifier },
+      include: {
+        aliases: true,
+        primaryTranslation: true,
+        _count: {
+          select: {
+            mentions: true,
+            sourceRelationships: true,
+            targetRelationships: true,
+            eventParticipants: true,
+            genealogyParent: true,
+            genealogyChild: true,
+          },
+        },
+      },
+    });
+
+    if (!character) {
+      return reply.code(404).send({ error: 'Character not found' });
+    }
+
+    return { data: character };
+  });
+
+  // GET /api/characters/:id/mentions
+  fastify.get('/characters/:id/mentions', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const query = mentionsQuerySchema.parse(request.query);
+
+    const character = await prisma.biblicalCharacter.findUnique({ where: { id } });
+    if (!character) {
+      return reply.code(404).send({ error: 'Character not found' });
+    }
+
+    const where: any = { characterId: id };
+    if (query.type) where.mentionType = query.type;
+    if (query.status) where.reviewStatus = query.status;
+
+    if (query.testament || query.book) {
+      where.verse = {};
+      if (query.testament) where.verse.book = { testament: query.testament };
+      if (query.book) where.verse.book = { ...where.verse.book, name: { contains: query.book, mode: 'insensitive' } };
+    }
+
+    const [mentions, total] = await Promise.all([
+      prisma.characterMention.findMany({
+        where,
+        include: {
+          verse: {
+            include: { book: { include: { translation: true } } },
+          },
+        },
+        orderBy: [
+          { verse: { book: { canonicalOrder: 'asc' } } },
+          { verse: { chapterNumber: 'asc' } },
+          { verse: { verseNumber: 'asc' } },
+        ],
+        take: query.limit,
+        skip: query.offset,
+      }),
+      prisma.characterMention.count({ where }),
+    ]);
+
+    return {
+      data: mentions,
+      meta: { total, limit: query.limit, offset: query.offset, hasMore: query.offset + mentions.length < total },
+    };
+  });
+
+  // GET /api/characters/:id/relationships
+  fastify.get('/characters/:id/relationships', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const { status = 'verified', type } = request.query as { status?: string; type?: string };
+
+    const character = await prisma.biblicalCharacter.findUnique({ where: { id } });
+    if (!character) {
+      return reply.code(404).send({ error: 'Character not found' });
+    }
+
+    const where: any = {
+      OR: [{ sourceCharacterId: id }, { targetCharacterId: id }],
+      evidenceStatus: status,
+    };
+    if (type) where.relationshipType = type;
+
+    const relationships = await prisma.characterRelationship.findMany({
+      where,
+      include: {
+        sourceCharacter: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
+        targetCharacter: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
+        evidences: {
+          include: { verse: { include: { book: true } } },
+        },
+      },
+      orderBy: { confidence: 'desc' },
+    });
+
+    return { data: relationships };
+  });
+
+  // GET /api/characters/:id/events
+  fastify.get('/characters/:id/events', async (request, reply) => {
+    const { id } = request.params as { id: string };
+
+    const character = await prisma.biblicalCharacter.findUnique({ where: { id } });
+    if (!character) {
+      return reply.code(404).send({ error: 'Character not found' });
+    }
+
+    const events = await prisma.eventParticipant.findMany({
+      where: { characterId: id },
+      include: {
+        event: {
+          include: {
+            locations: { include: { location: true } },
+            participants: { include: { character: { select: { id: true, canonicalName: true, slug: true } } } },
+          },
+        },
+      },
+      orderBy: { event: { chronologyStart: 'asc' } },
+    });
+
+    return { data: events.map((ep) => ep.event) };
+  });
+
+  // GET /api/characters/:id/genealogy
+  fastify.get('/characters/:id/genealogy', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const { source, direction = 'descendants', depth = '10' } = request.query as { 
+      source?: string; 
+      direction?: 'ancestors' | 'descendants'; 
+      depth?: string; 
+    };
+
+    const character = await prisma.biblicalCharacter.findUnique({ where: { id } });
+    if (!character) {
+      return reply.code(404).send({ error: 'Character not found' });
+    }
+
+    const maxDepth = parseInt(depth, 10);
+    const sourceFilter = source ? { sourceType: source } : {};
+
+    if (direction === 'ancestors') {
+      // Use Prisma ORM recursive query instead of raw SQL
+      const ancestors = await getAncestorsRecursivePrisma(id, maxDepth, source);
+      return { data: { direction: 'ancestors', ancestors } };
+    } else {
+      // Use Prisma ORM recursive query instead of raw SQL
+      const descendants = await getDescendantsRecursivePrisma(id, maxDepth, source);
+      return { data: { direction: 'descendants', descendants } };
+    }
+  });
+}
+
+// Prisma ORM-based recursive queries for genealogy
+async function getAncestorsRecursivePrisma(
+  characterId: string,
+  maxDepth: number,
+  source?: string
+): Promise<any[]> {
+  const result: any[] = [];
+  let currentId = characterId;
+  let depth = 0;
+
+  while (depth < maxDepth) {
+    const edge = await prisma.genealogyEdge.findFirst({
+      where: {
+        childId: currentId,
+        ...(source ? { sourceType: source } : {}),
+      },
+      include: {
+        parent: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
+        verse: { include: { book: true } },
+      },
+      orderBy: { generationNumber: 'asc' },
+    });
+
+    if (!edge) break;
+
+    result.push({
+      id: edge.parent.id,
+      name: edge.parent.canonicalName,
+      slug: edge.parent.slug,
+      type: edge.parent.characterCategory,
+      generation: -(depth + 1),
+      verseRef: edge.verse ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}` : null,
+    });
+
+    currentId = edge.parent.id;
+    depth++;
+  }
+
+  return result;
+}
+
+async function getDescendantsRecursivePrisma(
+  characterId: string,
+  maxDepth: number,
+  source?: string
+): Promise<any[]> {
+  const result: any[] = [];
+  
+  async function traverse(currentId: string, currentDepth: number) {
+    if (currentDepth > maxDepth) return;
+
+    const childEdges = await prisma.genealogyEdge.findMany({
+      where: {
+        parentId: currentId,
+        ...(source ? { sourceType: source } : {}),
+      },
+      include: {
+        child: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
+        verse: { include: { book: true } },
+        spouse: { select: { id: true, canonicalName: true, slug: true } },
+      },
+    });
+
+    for (const edge of childEdges) {
+      result.push({
+        id: edge.child.id,
+        name: edge.child.canonicalName,
+        slug: edge.child.slug,
+        type: edge.child.characterCategory,
+        generation: currentDepth,
+        verseRef: edge.verse ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}` : null,
+        spouse: edge.spouse ? { id: edge.spouse.id, name: edge.spouse.canonicalName } : null,
+      });
+
+      await traverse(edge.child.id, currentDepth + 1);
+    }
+  }
+
+  await traverse(characterId, 1);
+  return result;
+}

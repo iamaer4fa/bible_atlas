@@ -1,0 +1,197 @@
+const API_BASE = (import.meta as any).env?.VITE_API_URL || 'http://localhost:4001';
+
+async function fetchApi<T>(endpoint: string): Promise<T> {
+  const response = await fetch(`${API_BASE}${endpoint}`);
+  if (!response.ok) {
+    throw new Error(`API error: ${response.status}`);
+  }
+  return response.json();
+}
+
+export interface BibleTranslation {
+  id: string;
+  name: string;
+  abbreviation: string;
+  language: string;
+  license: string;
+  copyrightNotice: string | null;
+  sourceUri: string | null;
+  importVersion: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BibleBook {
+  id: string;
+  translationId: string;
+  canonicalOrder: number;
+  name: string;
+  testament: 'OT' | 'NT';
+  chapterCount: number;
+  canonProfile: string;
+  abbreviation: string | null;
+  createdAt: string;
+  translation?: BibleTranslation;
+}
+
+export interface BibleVerse {
+  id: string;
+  translationId: string;
+  bookId: string;
+  chapterNumber: number;
+  verseNumber: number;
+  text: string;
+  formattedHtml: string | null;
+  sourceMetadata: any | null;
+  createdAt: string;
+  book?: BibleBook;
+  book_name?: string;
+  testament?: string;
+  translation_abbreviation?: string;
+}
+
+export interface ChapterData {
+  book: BibleBook;
+  chapter: number;
+  verses: BibleVerse[];
+  navigation: {
+    prevChapter: number | null;
+    nextChapter: number | null;
+    prevBook?: { id: string; name: string; abbreviation: string; chapterCount: number; slug: string } | null;
+    nextBook?: { id: string; name: string; abbreviation: string; chapterCount: number; slug: string } | null;
+  };
+}
+
+export interface SearchResult {
+  data: BibleVerse[];
+  meta: {
+    total: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  };
+}
+
+export interface BiblicalCharacter {
+  id: string;
+  canonicalName: string;
+  slug: string;
+  description: string | null;
+  characterCategory: string;
+  biography: string | null;
+  dataStatus: string;
+  primaryTranslationId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  aliases: any[];
+  primaryTranslation: BibleTranslation | null;
+  _count: {
+    mentions: number;
+    sourceRelationships: number;
+    targetRelationships: number;
+    eventParticipants: number;
+    genealogyParent: number;
+    genealogyChild: number;
+  };
+}
+
+export interface CharacterMention {
+  id: string;
+  verseId: string;
+  surfaceForm: string;
+  mentionType: string;
+  confidence: number;
+  extractionMethod: string;
+  reviewStatus: string;
+  notes: string | null;
+  verse: {
+    id: string;
+    chapterNumber: number;
+    verseNumber: number;
+    text: string;
+    book: {
+      id: string;
+      name: string;
+      abbreviation: string | null;
+    };
+  };
+}
+
+export interface CharacterRelationship {
+  id: string;
+  relationshipType: string;
+  relationshipDirection: string;
+  evidenceStatus: string;
+  description: string | null;
+  confidence: number;
+  sourceCharacter: { id: string; canonicalName: string; slug: string; characterCategory: string };
+  targetCharacter: { id: string; canonicalName: string; slug: string; characterCategory: string };
+  evidences: any[];
+}
+
+export interface BiblicalEvent {
+  id: string;
+  name: string;
+  description: string | null;
+  chronologyStart: number | null;
+  chronologyEnd: number | null;
+  chronologyType: string | null;
+  confidence: number;
+}
+
+export const bibleApi = {
+  // Translations
+  getTranslations: () => fetchApi<{ data: BibleTranslation[] }>('/api/translations'),
+  getTranslation: (id: string) => fetchApi<{ data: BibleTranslation }>(`/api/translations/${id}`),
+
+  // Books
+  getBooks: (params?: { translation?: string; testament?: 'OT' | 'NT' }) => {
+    const search = new URLSearchParams();
+    if (params?.translation) search.set('translation', params.translation);
+    if (params?.testament) search.set('testament', params.testament);
+    return fetchApi<{ data: BibleBook[] }>(`/api/books?${search.toString()}`);
+  },
+  getBook: (id: string) => fetchApi<{ data: BibleBook }>(`/api/books/${id}`),
+  getBookBySlug: (translation: string, slug: string) => {
+    const search = new URLSearchParams();
+    search.set('translation', translation);
+    return fetchApi<{ data: BibleBook }>(`/api/books/by-slug/${slug}?${search.toString()}`);
+  },
+
+  // Chapters
+  getChapter: (bookId: string, chapter: number, translation?: string) => {
+    const search = new URLSearchParams();
+    if (translation) search.set('translation', translation);
+    return fetchApi<{ data: ChapterData }>(`/api/books/${bookId}/chapters/${chapter}?${search.toString()}`);
+  },
+
+  // Verses
+  getVerse: (id: string, context?: number) => {
+    const search = new URLSearchParams();
+    if (context) search.set('context', context.toString());
+    return fetchApi<{ data: { verse: BibleVerse; context: { before: BibleVerse[]; after: BibleVerse[] } } }>(`/api/verses/${id}?${search.toString()}`);
+  },
+
+  // Search
+  searchVerses: (params: { q: string; translation?: string; testament?: 'OT' | 'NT'; book?: string; chapter?: number; limit?: number; offset?: number }) => {
+    const search = new URLSearchParams();
+    search.set('q', params.q);
+    if (params.translation) search.set('translation', params.translation);
+    if (params.testament) search.set('testament', params.testament);
+    if (params.book) search.set('book', params.book);
+    if (params.chapter) search.set('chapter', params.chapter.toString());
+    if (params.limit) search.set('limit', params.limit.toString());
+    if (params.offset) search.set('offset', params.offset.toString());
+    return fetchApi<SearchResult>(`/api/search/verses?${search.toString()}`);
+  },
+
+  // Book chapters list
+  getBookChapters: (bookId: string) => fetchApi<{ data: { book: BibleBook; chapters: { number: number; verseCount: number }[] } }>(`/api/books/${bookId}/chapters`),
+
+  // Characters
+  searchCharacters: (q: string) => fetchApi<{ data: BiblicalCharacter[] }>(`/api/characters/search?q=${encodeURIComponent(q)}`),
+  getCharacterMentions: (id: string) => fetchApi<{ data: CharacterMention[] }>(`/api/characters/${id}/mentions`),
+  getCharacterRelationships: (id: string) => fetchApi<{ data: CharacterRelationship[] }>(`/api/characters/${id}/relationships`),
+  getCharacterEvents: (id: string) => fetchApi<{ data: BiblicalEvent[] }>(`/api/characters/${id}/events`),
+  getCharacterGenealogy: (id: string) => fetchApi<{ data: any }>(`/api/characters/${id}/genealogy`),
+};
