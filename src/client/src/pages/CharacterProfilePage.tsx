@@ -16,7 +16,7 @@ import {
 } from '../lib/api';
 
 function formatChronology(event: BiblicalEvent): string {
-  if (event.chronologyStart === null) return 'Date not specified in the text';
+  if (event.chronologyStart === null) return 'No year established';
 
   const formatYear = (year: number) => `${Math.abs(year)} ${year < 0 ? 'BCE' : 'CE'}`;
   const range = event.chronologyEnd !== null && event.chronologyEnd !== event.chronologyStart
@@ -36,6 +36,7 @@ export function CharacterProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
+  const [mentionPage, setMentionPage] = useState(0);
 
   useEffect(() => {
     if (!slug) return;
@@ -45,6 +46,7 @@ export function CharacterProfilePage() {
       try {
         setLoading(true);
         setError(null);
+        setMentionPage(0);
         const characterResponse = await bibleApi.getCharacter(slug);
         const characterData = characterResponse.data;
         if (cancelled) return;
@@ -52,7 +54,7 @@ export function CharacterProfilePage() {
 
         const [firstMentions, relationshipResponse, eventResponse, ancestorsResponse, descendantsResponse] =
           await Promise.all([
-            bibleApi.getCharacterMentions(characterData.id, { limit: 200 }),
+            bibleApi.getCharacterMentions(characterData.id, { limit: 1000 }),
             bibleApi.getCharacterRelationships(characterData.id),
             bibleApi.getCharacterEvents(characterData.id),
             bibleApi.getCharacterGenealogy(characterData.id, 'ancestors'),
@@ -62,7 +64,7 @@ export function CharacterProfilePage() {
         const allMentions = [...firstMentions.data];
         let offset = firstMentions.meta.offset + firstMentions.data.length;
         while (firstMentions.meta.hasMore && allMentions.length < firstMentions.meta.total) {
-          const nextPage = await bibleApi.getCharacterMentions(characterData.id, { limit: 200, offset });
+          const nextPage = await bibleApi.getCharacterMentions(characterData.id, { limit: 1000, offset });
           allMentions.push(...nextPage.data);
           offset = nextPage.meta.offset + nextPage.data.length;
           if (!nextPage.meta.hasMore) break;
@@ -120,6 +122,12 @@ export function CharacterProfilePage() {
   const explicitMentionCount = mentions.filter((mention) => (
     mention.mentionType === 'explicit_name' || mention.mentionType === 'verified_alias'
   )).length;
+  const mentionPageSize = 100;
+  const mentionPageCount = Math.ceil(explicitMentions.length / mentionPageSize);
+  const paginatedMentions = explicitMentions.slice(
+    mentionPage * mentionPageSize,
+    (mentionPage + 1) * mentionPageSize,
+  );
   const displayRelationships = relationships.map((relationship) => {
     const isSource = relationship.sourceCharacter.id === character.id;
     const otherCharacter = isSource ? relationship.targetCharacter : relationship.sourceCharacter;
@@ -197,9 +205,9 @@ export function CharacterProfilePage() {
         <TabList>
           <Tab value="overview">Overview</Tab>
           <Tab value="biography">Biblical Biography</Tab>
-          <Tab value="mentions">Explicit Mentions ({explicitMentionCount})</Tab>
+          <Tab value="mentions">Mentions & Scripture References ({explicitMentionCount})</Tab>
           <Tab value="relationships">Relationships ({displayRelationships.length})</Tab>
-          <Tab value="events">Events ({uniqueEvents.length})</Tab>
+          <Tab value="events">Events & Scripture Passages ({uniqueEvents.length})</Tab>
           <Tab value="genealogy">Genealogy</Tab>
         </TabList>
 
@@ -284,7 +292,7 @@ export function CharacterProfilePage() {
             <Card className="mt-6">
               <CardContent>
                 <p className="mb-4 text-sm text-stone-500">
-                  {explicitMentionCount} indexed named mentions across {explicitMentions.length} verse references. The current seed is curated and is not an exhaustive concordance.
+                  {explicitMentionCount} indexed named mentions and {explicitMentions.length - explicitMentionCount} contextual Scripture references. Named mentions are based on unambiguous WEB text matches and may not be exhaustive.
                 </p>
                 {explicitMentions.length > 0 ? (
                   <div className="overflow-x-auto">
@@ -297,7 +305,7 @@ export function CharacterProfilePage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {explicitMentions.map((mention) => (
+                        {paginatedMentions.map((mention) => (
                           <tr key={mention.id} className="border-b border-stone-100 hover:bg-stone-50">
                             <td className="py-2 pr-4 font-medium whitespace-nowrap">
                               <ScriptureReference reference={mention.ref} />
@@ -310,9 +318,35 @@ export function CharacterProfilePage() {
                         ))}
                       </tbody>
                     </table>
+                    <div className="mt-4 flex items-center justify-between gap-3 text-sm text-stone-600">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={mentionPage === 0}
+                        onClick={() => setMentionPage((page) => page - 1)}
+                      >
+                        Previous
+                      </Button>
+                      <span>
+                        Page {mentionPage + 1} of {mentionPageCount}
+                        {' · '}
+                        Showing {mentionPage * mentionPageSize + 1}–
+                        {Math.min((mentionPage + 1) * mentionPageSize, explicitMentions.length)}
+                        {' of '}
+                        {explicitMentions.length} references
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={mentionPage + 1 >= mentionPageCount}
+                        onClick={() => setMentionPage((page) => page + 1)}
+                      >
+                        Next
+                      </Button>
+                    </div>
                   </div>
                 ) : (
-                  <p className="text-stone-500">No explicit mentions have been indexed for this character.</p>
+                  <p className="text-stone-500">No named mentions or contextual Scripture references have been indexed for this character.</p>
                 )}
               </CardContent>
             </Card>

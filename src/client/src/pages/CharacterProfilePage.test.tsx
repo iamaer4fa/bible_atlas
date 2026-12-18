@@ -67,7 +67,7 @@ describe('CharacterProfilePage', () => {
 
     expect(await screen.findAllByText('The sealed servants described in Revelation.')).toHaveLength(2);
     expect(mocks.getCharacter).toHaveBeenCalledWith('144000');
-    expect(mocks.getCharacterMentions).toHaveBeenCalledWith('character-id', { limit: 200 });
+    expect(mocks.getCharacterMentions).toHaveBeenCalledWith('character-id', { limit: 1000 });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Biblical Biography' }));
     expect(await screen.findByText(/describes the sealed servants/)).toBeTruthy();

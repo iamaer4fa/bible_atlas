@@ -98,6 +98,8 @@ bash setup.sh your_postgres_password
 
 Character summaries, biographies, relationship and genealogy evidence, events, and curated explicit-mention references are seeded into PostgreSQL after the WEB verses are imported. The setup includes the 144,000 references in Revelation 7 and 14; keep future profile data in the seed scripts so it is included on new installations. Historical dates shown as approximate are estimates, and events without a supported calendar year remain undated.
 
+The character-data seed also indexes unambiguous exact character-name occurrences across the WEB text, links directly stated parent relationships to their verse evidence, and records book-level Scripture appearances. Passage records are explicitly distinguished from dated historical events; only dates supported by the seed are shown. Name matching is conservative and does not claim to be an exhaustive concordance or resolve ambiguous names automatically.
+
 ### Access Points
 | Service | URL | Port |
 |---------|-----|------|

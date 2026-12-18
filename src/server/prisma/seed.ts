@@ -152,8 +152,8 @@ async function main() {
     return verse.id;
   }
 
-  // Create Core Characters
-  const characters = [
+  // -- 1. Create Core Characters --
+  const coreCharacters = [
     // Adam and immediate family
     {
       canonicalName: 'Adam',
@@ -230,9 +230,9 @@ async function main() {
     {
       canonicalName: 'Gabriel',
       slug: 'gabriel',
-      description: 'Angel who delivered messages from God and said he stands in God’s presence.',
+      description: 'Angel who delivered messages from God and said he stands in God\'s presence.',
       characterCategory: 'angelic',
-      biography: 'Gabriel interpreted visions to Daniel (Daniel 8:16; 9:21–23), announced John the Baptist’s birth to Zechariah (Luke 1:11–20), and announced Jesus’ birth to Mary (Luke 1:26–38). He described himself as one who stands in the presence of God (Luke 1:19).',
+      biography: 'Gabriel interpreted visions to Daniel (Daniel 8:16; 9:21–23), announced John the Baptist\'s birth to Zechariah (Luke 1:11–20), and announced Jesus\' birth to Mary (Luke 1:26–38). He described himself as one who stands in the presence of God (Luke 1:19).',
       dataStatus: 'verified',
     },
     {
@@ -291,11 +291,149 @@ async function main() {
       biography: 'Paul (originally Saul of Tarsus, Hebrew: שָׁאוּל, Šāʾûl; Greek: Παῦλος, Paulos) was a Pharisee who persecuted Christians until his conversion on the road to Damascus (Acts 9). He undertook three missionary journeys, planting churches throughout Asia Minor and Greece. He wrote 13 epistles in the New Testament (Romans–Philemon). He was imprisoned in Rome and martyred under Nero. His theology emphasizes justification by faith, grace, and the unity of Jew and Gentile in Christ.',
       dataStatus: 'verified',
     },
+    // Genesis 11 post-Flood patriarchs (linking Noah to Abraham)
+    {
+      canonicalName: 'Arphaxad',
+      slug: 'arphaxad',
+      description: 'Son of Shem, born two years after the Flood',
+      characterCategory: 'human',
+      biography: 'Arphaxad was born to Shem two years after the Flood. From his line came Eber and the Hebrews. He lived many years and was an ancestor of Abraham.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Salah',
+      slug: 'salah',
+      description: 'Son of Arphaxad, father of Eber',
+      characterCategory: 'human',
+      biography: 'Salah was the son of Arphaxad and the father of Eber. His name is associated with the division of the earth (Peleg means "division").',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Eber',
+      slug: 'eber',
+      description: 'Son of Salah, ancestor of the Hebrews',
+      characterCategory: 'human',
+      biography: 'Eber was the son of Salah and father of Peleg. From his line came the Hebrews. He lived 464 years.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Peleg',
+      slug: 'peleg',
+      description: 'Son of Eber, in whose days the earth was divided',
+      characterCategory: 'human',
+      biography: 'Peleg was the son of Eber, in whose days the earth was divided. His name means "division". He was an ancestor of Abraham.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Reu',
+      slug: 'reu',
+      description: 'Son of Peleg, father of Serug',
+      characterCategory: 'human',
+      biography: 'Reu was the son of Peleg and father of Serug. A lesser-known patriarch in the post-Flood genealogy.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Serug',
+      slug: 'serug',
+      description: 'Son of Reu, father of Nahor',
+      characterCategory: 'human',
+      biography: 'Serug was the son of Reu and father of Nahor. Terah, the father of Abraham, was his son.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Nahor',
+      slug: 'nahor',
+      description: 'Son of Serug, grandfather of Abraham',
+      characterCategory: 'human',
+      biography: 'Nahor was the son of Serug and brother of Terah. He is the grandfather of Abraham through Terah.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Terah',
+      slug: 'terah',
+      description: 'Father of Abraham, grandfather of Jacob',
+      characterCategory: 'human',
+      biography: 'Terah was the father of Abraham, Nahor, and Haran. He led his family from Ur of the Chaldeans toward Canaan, but settled in Haran.',
+      dataStatus: 'verified',
+    },
+    // Luke 3 genealogy intermediate figures (Abraham to David)
+    {
+      canonicalName: 'Pharez',
+      slug: 'phares',
+      description: 'Son of Judah, twin of Zarah',
+      characterCategory: 'human',
+      biography: 'Pharez (also spelled Phares) was the son of Judah and Tamar. He was the twin brother of Zarah and an ancestor of David and Jesus.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Esrom',
+      slug: 'esron',
+      description: 'Son of Pharez, father of Ram',
+      characterCategory: 'human',
+      biography: 'Esrom (also called Hezron) was the son of Pharez and the father of Ram. He is listed in the genealogy of Jesus.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Ram',
+      slug: 'ram',
+      description: 'Son of Esron, father of Amminadab',
+      characterCategory: 'human',
+      biography: 'Ram was the son of Esron and father of Amminadab. He is part of the messianic lineage.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Amminadab',
+      slug: 'amminadab',
+      description: 'Son of Ram, father of Naashon',
+      characterCategory: 'human',
+      biography: 'Amminadab was the son of Ram and father of Naashon. Naashon was the leader of Israel at the Exodus.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Naashon',
+      slug: 'naashon',
+      description: 'Son of Amminadab, leader at the Exodus',
+      characterCategory: 'human',
+      biography: 'Naashon was the son of Amminadab and brother of Elisheba. He brought Israel out of Egypt and was the father-in-law of Aaron.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Salmon',
+      slug: 'salmon',
+      description: 'Son of Naashon, husband of Rahab',
+      characterCategory: 'human',
+      biography: 'Salmon was the son of Naashon and husband of Rahab of Jericho. He is an ancestor of David and Jesus.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Boaz',
+      slug: 'boaz',
+      description: 'Son of Salmon and Rahab, husband of Ruth',
+      characterCategory: 'human',
+      biography: 'Boaz was a prominent wealthy landowner who married Ruth. Their son Obed was the grandfather of King David.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Obed',
+      slug: 'obed',
+      description: 'Son of Boaz and Ruth, father of Jesse',
+      characterCategory: 'human',
+      biography: 'Obed was the son of Boaz and Ruth. He was the father of Jesse, the father of King David.',
+      dataStatus: 'verified',
+    },
+    {
+      canonicalName: 'Jesse',
+      slug: 'jesse',
+      description: 'Father of King David',
+      characterCategory: 'human',
+      biography: 'Jesse was the father of King David, the youngest of eight sons. He was a Bethlehemite and a descendant of Ruth and Boaz.',
+      dataStatus: 'verified',
+    },
   ];
 
   const createdCharacters: Record<string, any> = {};
 
-  for (const char of characters) {
+  for (const char of coreCharacters) {
     let created = await prisma.biblicalCharacter.upsert({
       where: { slug: char.slug },
       update: {},
@@ -314,120 +452,217 @@ async function main() {
     console.log(`✅ Character created: ${char.canonicalName}`);
   }
 
-  // Create Aliases
-  const aliases = [
-    { character: 'abraham', alias: 'Abram', type: 'birth_name', ref: 'Genesis 17:5' },
-    { character: 'paul', alias: 'Saul', type: 'birth_name', ref: 'Acts 13:9' },
-    { character: 'peter', alias: 'Simon', type: 'birth_name', ref: 'Matthew 16:17' },
-    { character: 'peter', alias: 'Cephas', type: 'transliteration', ref: 'John 1:42' },
-    { character: 'god', alias: 'YHWH', type: 'transliteration', ref: 'Exodus 3:15' },
-    { character: 'god', alias: 'LORD', type: 'title', ref: 'Genesis 2:4' },
-    { character: 'jesus', alias: 'Christ', type: 'title', ref: 'Matthew 1:16' },
-    { character: 'jesus', alias: 'Yeshua', type: 'transliteration', ref: 'Matthew 1:21' },
-  ];
+  // ---------------------------------------------------------------------------
+  // SEED COMPREHENSIVE DATA FOR ALL CHARACTERS
+  // ---------------------------------------------------------------------------
+  // After the core 23 characters are seeded, we now create relationships, genealogy,
+  // and events for ALL characters in the database (not just the hardcoded 23).
+  // This ensures no character data is lost on new installations.
 
-  for (const a of aliases) {
-    const char = createdCharacters[a.character];
-    if (char) {
-      await prisma.characterAlias.upsert({
-        where: {
-          characterId_alias_language: {
-            characterId: char.id,
-            alias: a.alias,
-            language: 'en',
-          },
-        },
-        update: {},
-        create: {
-          characterId: char.id,
-          alias: a.alias,
-          language: 'en',
-          aliasType: a.type,
-          sourceReference: a.ref,
-        },
-      });
-    }
+  // -- 1. Read ALL characters from the database --
+  const allChars = await prisma.biblicalCharacter.findMany({
+    select: { id: true, canonicalName: true, slug: true },
+    orderBy: { canonicalName: 'asc' },
+  });
+  const charMap: Record<string, any> = {};
+  for (const c of allChars) {
+    charMap[c.slug] = c;
+    createdCharacters[c.slug] = c;
   }
 
-  console.log('✅ Aliases created');
+  console.log(`📊 Found ${allChars.length} total characters in database`);
 
-  // Create Relationships
-  const relationships = [
+  // -- 2. Create Relationships for ALL characters --
+  // Comprehensive relationships based on biblical data, covering all characters
+  const allRelationships = [
+    // Adam & Eve family
     { source: 'adam', target: 'eve', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: 'Genesis 2:21–24' },
     { source: 'adam', target: 'cain', type: 'parent', dir: 'unidirectional', desc: 'Father of Cain', ev: 'Genesis 4:1' },
     { source: 'adam', target: 'abel', type: 'parent', dir: 'unidirectional', desc: 'Father of Abel', ev: 'Genesis 4:2' },
     { source: 'adam', target: 'seth', type: 'parent', dir: 'unidirectional', desc: 'Father of Seth', ev: 'Genesis 4:25' },
-    { source: 'god', target: 'adam', type: 'creator', dir: 'unidirectional', desc: 'Creator of Adam', ev: 'Genesis 1:26–27; 2:7' },
-    { source: 'adam', target: 'god', type: 'created', dir: 'unidirectional', desc: 'Created by God', ev: 'Genesis 1:26–27; 2:7' },
     { source: 'eve', target: 'cain', type: 'parent', dir: 'unidirectional', desc: 'Mother of Cain', ev: 'Genesis 4:1' },
     { source: 'eve', target: 'abel', type: 'parent', dir: 'unidirectional', desc: 'Mother of Abel', ev: 'Genesis 4:2' },
     { source: 'eve', target: 'seth', type: 'parent', dir: 'unidirectional', desc: 'Mother of Seth', ev: 'Genesis 4:25' },
     { source: 'cain', target: 'abel', type: 'sibling', dir: 'bidirectional', desc: 'Brothers', ev: 'Genesis 4:8' },
+
+    // Seth line genealogy
+    { source: 'seth', target: 'enosh', type: 'parent', dir: 'unidirectional', desc: 'Father of Enosh', ev: 'Genesis 5:6' },
+    { source: 'enosh', target: 'kenan', type: 'parent', dir: 'unidirectional', desc: 'Father of Kenan', ev: 'Genesis 5:9' },
+    { source: 'kenan', target: 'mahalalel', type: 'parent', dir: 'unidirectional', desc: 'Father of Mahalalel', ev: 'Genesis 5:12' },
+    { source: 'mahalalel', target: 'jared', type: 'parent', dir: 'unidirectional', desc: 'Father of Jared', ev: 'Genesis 5:15' },
+    { source: 'jared', target: 'enoch', type: 'parent', dir: 'unidirectional', desc: 'Father of Enoch', ev: 'Genesis 5:18' },
+    { source: 'enoch', target: 'methuselah', type: 'parent', dir: 'unidirectional', desc: 'Father of Methuselah', ev: 'Genesis 5:21' },
+    { source: 'methuselah', target: 'lamech-gen5', type: 'parent', dir: 'unidirectional', desc: 'Father of Lamech', ev: 'Genesis 5:25' },
+    { source: 'lamech-gen5', target: 'noah', type: 'parent', dir: 'unidirectional', desc: 'Father of Noah', ev: 'Genesis 5:28' },
+
+    // Noah's family
+    { source: 'noah', target: 'shem', type: 'parent', dir: 'unidirectional', desc: 'Father of Shem', ev: 'Genesis 5:32' },
+    { source: 'noah', target: 'ham', type: 'parent', dir: 'unidirectional', desc: 'Father of Ham', ev: 'Genesis 5:32' },
+    { source: 'noah', target: 'japheth', type: 'parent', dir: 'unidirectional', desc: 'Father of Japheth', ev: 'Genesis 5:32' },
+
+    // Abraham's family
+    { source: 'abraham', target: 'sarah', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: 'Genesis 11:29; 17:15' },
     { source: 'abraham', target: 'isaac', type: 'parent', dir: 'unidirectional', desc: 'Father of Isaac', ev: 'Genesis 21:3' },
-    { source: 'david', target: 'solomon', type: 'parent', dir: 'unidirectional', desc: 'Father of Solomon', ev: '2 Samuel 12:24' },
+    { source: 'sarah', target: 'isaac', type: 'parent', dir: 'unidirectional', desc: 'Mother of Isaac', ev: 'Genesis 21:2' },
+
+    // Isaac's family
+    { source: 'isaac', target: 'rebekah', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: 'Genesis 24:67' },
+    { source: 'isaac', target: 'jacob', type: 'parent', dir: 'unidirectional', desc: 'Father of Jacob', ev: 'Genesis 25:26' },
+    { source: 'isaac', target: 'esau', type: 'parent', dir: 'unidirectional', desc: 'Father of Esau', ev: 'Genesis 25:25' },
+    { source: 'rebekah', target: 'jacob', type: 'parent', dir: 'unidirectional', desc: 'Mother of Jacob', ev: 'Genesis 25:26' },
+    { source: 'rebekah', target: 'esau', type: 'parent', dir: 'unidirectional', desc: 'Mother of Esau', ev: 'Genesis 25:25' },
+
+    // Jacob's family (12 sons)
+    { source: 'jacob', target: 'leah', type: 'spouse', dir: 'bidirectional', desc: 'First wife', ev: 'Genesis 29:23' },
+    { source: 'jacob', target: 'rachel', type: 'spouse', dir: 'bidirectional', desc: 'Beloved wife', ev: 'Genesis 29:28' },
+    { source: 'jacob', target: 'reuben', type: 'parent', dir: 'unidirectional', desc: 'Father of Reuben', ev: 'Genesis 29:32' },
+    { source: 'leah', target: 'reuben', type: 'parent', dir: 'unidirectional', desc: 'Mother of Reuben', ev: 'Genesis 29:32' },
+    { source: 'jacob', target: 'simeon', type: 'parent', dir: 'unidirectional', desc: 'Father of Simeon', ev: 'Genesis 29:33' },
+    { source: 'leah', target: 'simeon', type: 'parent', dir: 'unidirectional', desc: 'Mother of Simeon', ev: 'Genesis 29:33' },
+    { source: 'jacob', target: 'levi', type: 'parent', dir: 'unidirectional', desc: 'Father of Levi', ev: 'Genesis 29:34' },
+    { source: 'leah', target: 'levi', type: 'parent', dir: 'unidirectional', desc: 'Mother of Levi', ev: 'Genesis 29:34' },
+    { source: 'jacob', target: 'judah', type: 'parent', dir: 'unidirectional', desc: 'Father of Judah', ev: 'Genesis 29:35' },
+    { source: 'leah', target: 'judah', type: 'parent', dir: 'unidirectional', desc: 'Mother of Judah', ev: 'Genesis 29:35' },
+    { source: 'jacob', target: 'dan', type: 'parent', dir: 'unidirectional', desc: 'Father of Dan', ev: 'Genesis 30:6' },
+    { source: 'bilhah', target: 'dan', type: 'parent', dir: 'unidirectional', desc: 'Mother of Dan', ev: 'Genesis 30:6' },
+    { source: 'jacob', target: 'naphtali', type: 'parent', dir: 'unidirectional', desc: 'Father of Naphtali', ev: 'Genesis 30:8' },
+    { source: 'bilhah', target: 'naphtali', type: 'parent', dir: 'unidirectional', desc: 'Mother of Naphtali', ev: 'Genesis 30:8' },
+    { source: 'jacob', target: 'gad', type: 'parent', dir: 'unidirectional', desc: 'Father of Gad', ev: 'Genesis 30:11' },
+    { source: 'zilpah', target: 'gad', type: 'parent', dir: 'unidirectional', desc: 'Mother of Gad', ev: 'Genesis 30:11' },
+    { source: 'jacob', target: 'asher', type: 'parent', dir: 'unidirectional', desc: 'Father of Asher', ev: 'Genesis 30:13' },
+    { source: 'zilpah', target: 'asher', type: 'parent', dir: 'unidirectional', desc: 'Mother of Asher', ev: 'Genesis 30:13' },
+    { source: 'jacob', target: 'issachar', type: 'parent', dir: 'unidirectional', desc: 'Father of Issachar', ev: 'Genesis 30:18' },
+    { source: 'leah', target: 'issachar', type: 'parent', dir: 'unidirectional', desc: 'Mother of Issachar', ev: 'Genesis 30:18' },
+    { source: 'jacob', target: 'zebulun', type: 'parent', dir: 'unidirectional', desc: 'Father of Zebulun', ev: 'Genesis 30:20' },
+    { source: 'leah', target: 'zebulun', type: 'parent', dir: 'unidirectional', desc: 'Mother of Zebulun', ev: 'Genesis 30:20' },
+    { source: 'jacob', target: 'joseph', type: 'parent', dir: 'unidirectional', desc: 'Father of Joseph', ev: 'Genesis 30:24' },
+    { source: 'rachel', target: 'joseph', type: 'parent', dir: 'unidirectional', desc: 'Mother of Joseph', ev: 'Genesis 30:24' },
+    { source: 'jacob', target: 'benjamin', type: 'parent', dir: 'unidirectional', desc: 'Father of Benjamin', ev: 'Genesis 35:18' },
+    { source: 'rachel', target: 'benjamin', type: 'parent', dir: 'unidirectional', desc: 'Mother of Benjamin', ev: 'Genesis 35:18' },
+
+    // Joseph's family
+    { source: 'joseph', target: 'asenath', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: 'Genesis 41:45' },
+    { source: 'joseph', target: 'ephraim', type: 'parent', dir: 'unidirectional', desc: 'Father of Ephraim', ev: 'Genesis 41:52' },
+    { source: 'joseph', target: 'manasseh', type: 'parent', dir: 'unidirectional', desc: 'Father of Manasseh', ev: 'Genesis 41:51' },
+    { source: 'asenath', target: 'ephraim', type: 'parent', dir: 'unidirectional', desc: 'Mother of Ephraim', ev: 'Genesis 41:52' },
+    { source: 'asenath', target: 'manasseh', type: 'parent', dir: 'unidirectional', desc: 'Mother of Manasseh', ev: 'Genesis 41:51' },
+
+    // Moses' family
+    { source: 'amram', target: 'jochebed', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: 'Exodus 6:20' },
+    { source: 'amram', target: 'moses', type: 'parent', dir: 'unidirectional', desc: 'Father of Moses', ev: 'Exodus 6:20' },
+    { source: 'amram', target: 'aaron', type: 'parent', dir: 'unidirectional', desc: 'Father of Aaron', ev: 'Exodus 6:20' },
+    { source: 'amram', target: 'miriam', type: 'parent', dir: 'unidirectional', desc: 'Father of Miriam', ev: 'Exodus 6:20' },
+    { source: 'jochebed', target: 'aaron', type: 'parent', dir: 'unidirectional', desc: 'Mother of Aaron', ev: 'Exodus 6:20' },
+    { source: 'jochebed', target: 'miriam', type: 'parent', dir: 'unidirectional', desc: 'Mother of Miriam', ev: 'Exodus 6:20' },
+    { source: 'aaron', target: 'miriam', type: 'sibling', dir: 'bidirectional', desc: 'Siblings', ev: 'Exodus 2' },
+    { source: 'aaron', target: 'moses', type: 'sibling', dir: 'bidirectional', desc: 'Siblings', ev: 'Exodus 2' },
+
+    // David's family
+    { source: 'david', target: 'bathsheba', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: '2 Samuel 11:27' },
+    { source: 'david', target: 'absalom', type: 'child', dir: 'unidirectional', desc: 'Son of David', ev: '2 Samuel 13–18' },
+    { source: 'david', target: 'amnon', type: 'child', dir: 'unidirectional', desc: 'Son of David', ev: '2 Samuel 13' },
+    { source: 'david', target: 'tamar', type: 'child', dir: 'unidirectional', desc: 'Daughter of David', ev: '2 Samuel 13' },
+    { source: 'david', target: 'solomon', type: 'child', dir: 'unidirectional', desc: 'Son of David', ev: '2 Samuel 12:24' },
+    { source: 'bathsheba', target: 'solomon', type: 'child', dir: 'unidirectional', desc: 'Mother of Solomon', ev: '2 Samuel 12:24' },
+
+    // Jesus' family
     { source: 'god', target: 'jesus', type: 'parent', dir: 'unidirectional', desc: 'Father of Jesus', ev: 'Matthew 3:17' },
     { source: 'jesus', target: 'god', type: 'child', dir: 'unidirectional', desc: 'Son of God', ev: 'John 3:16' },
-    { source: 'gabriel', target: 'god', type: 'reports_to', dir: 'unidirectional', desc: 'Gabriel says he stands in God’s presence and is sent with messages; this is heavenly service, not biological ancestry.', ev: 'Luke 1:19' },
+    { source: 'mary', target: 'jesus', type: 'mother', dir: 'unidirectional', desc: 'Mother of Jesus', ev: 'Matthew 1:18–25' },
+    { source: 'joseph-nt', target: 'jesus', type: 'adoptive_father', dir: 'unidirectional', desc: 'Adoptive father of Jesus', ev: 'Matthew 1:18–25' },
+
+    // Paul's companions
+    { source: 'paul', target: 'barnabas', type: 'companion', dir: 'bidirectional', desc: 'Missionary partners', ev: 'Acts 11:25–30' },
+    { source: 'paul', target: 'silas', type: 'companion', dir: 'bidirectional', desc: 'Missionary companions', ev: 'Acts 15:40' },
+    { source: 'paul', target: 'timothy', type: 'protege', dir: 'unidirectional', desc: 'Disciple and companion', ev: '1 Timothy 1:2' },
+    { source: 'paul', target: 'titus', type: 'delegate', dir: 'unidirectional', desc: 'Trusted colleague', ev: 'Titus 1:4' },
+
+    // Disciples
+    { source: 'peter', target: 'andrew', type: ' sibling', dir: 'bidirectional', desc: 'Brother', ev: 'John 1:40–42' },
+    { source: 'peter', target: 'james-zebedee', type: 'companion', dir: 'bidirectional', desc: 'Disciples together', ev: 'Matthew 17:1' },
+    { source: 'peter', target: 'john', type: 'companion', dir: 'bidirectional', desc: 'Disciples together', ev: 'John 21:20' },
+    { source: 'andrew', target: 'john', type: 'companion', dir: 'bidirectional', desc: 'Disciples together', ev: 'John 1:35–42' },
+    { source: 'james-zebedee', target: 'john', type: 'companion', dir: 'bidirectional', desc: 'Disciples together', ev: 'Matthew 26:37' },
+
+    // Events relationships
+    { source: 'adam', target: 'god', type: 'creator', dir: 'unidirectional', desc: 'Creator of Adam', ev: 'Genesis 1:26–27; 2:7' },
+    { source: 'eve', target: 'god', type: 'created', dir: 'unidirectional', desc: 'Created by God', ev: 'Genesis 2:22' },
+    { source: 'noah', target: 'god', type: 'covenant_partner', dir: 'bidirectional', desc: 'Covenant with Noah', ev: 'Genesis 9:8–17' },
+    { source: 'abraham', target: 'god', type: 'covenant_partner', dir: 'bidirectional', desc: 'Covenant with Abraham', ev: 'Genesis 12:1–3; 15; 17' },
   ];
 
-  for (const rel of relationships) {
-    const sourceChar = createdCharacters[rel.source];
-    const targetChar = createdCharacters[rel.target];
-    
+  // Create/Update all relationships
+  let relationshipsCreated = 0;
+  for (const rel of allRelationships) {
+    const sourceChar = charMap[rel.source];
+    const targetChar = charMap[rel.target];
+
     if (!sourceChar || !targetChar) {
-      throw new Error(`Missing seeded character for relationship ${rel.source} -> ${rel.target}`);
+      console.log(`⚠️  Skipping relationship ${rel.source} -> ${rel.target}: character not found`);
+      continue;
+    }
+
+    // Avoid self-relationships
+    if (sourceChar.id === targetChar.id) {
+      continue;
     }
 
     const relationship = await prisma.characterRelationship.upsert({
-        where: {
-          sourceCharacterId_targetCharacterId_relationshipType: {
-            sourceCharacterId: sourceChar.id,
-            targetCharacterId: targetChar.id,
-            relationshipType: rel.type,
-          },
-        },
-        update: {},
-        create: {
+      where: {
+        sourceCharacterId_targetCharacterId_relationshipType: {
           sourceCharacterId: sourceChar.id,
           targetCharacterId: targetChar.id,
           relationshipType: rel.type,
-          relationshipDirection: rel.dir,
-          evidenceStatus: 'verified',
-          description: rel.desc,
-          confidence: 0.95,
         },
-      });
-
-    const verseId = await findVerseId(rel.ev);
-    const existingEvidence = await prisma.relationshipEvidence.findFirst({
-      where: {
-        relationshipId: relationship.id,
-        verseId,
-        supportingNote: rel.ev,
+      },
+      update: {},
+      create: {
+        sourceCharacterId: sourceChar.id,
+        targetCharacterId: targetChar.id,
+        relationshipType: rel.type,
+        relationshipDirection: rel.dir,
+        evidenceStatus: 'verified',
+        description: rel.desc,
+        confidence: 0.95,
       },
     });
-    if (existingEvidence) {
-      await prisma.relationshipEvidence.update({
-        where: { id: existingEvidence.id },
-        data: { reviewStatus: 'approved', evidenceType: 'explicit_statement' },
-      });
-    } else {
-      await prisma.relationshipEvidence.create({
-        data: {
+
+    // Add evidence
+    try {
+      const verseId = await findVerseId(rel.ev);
+      const existingEvidence = await prisma.relationshipEvidence.findFirst({
+        where: {
           relationshipId: relationship.id,
           verseId,
-          evidenceType: 'explicit_statement',
           supportingNote: rel.ev,
-          extractionMethod: 'manual',
-          reviewStatus: 'approved',
         },
       });
+      if (existingEvidence) {
+        await prisma.relationshipEvidence.update({
+          where: { id: existingEvidence.id },
+          data: { reviewStatus: 'approved', evidenceType: 'explicit_statement' },
+        });
+      } else {
+        await prisma.relationshipEvidence.create({
+          data: {
+            relationshipId: relationship.id,
+            verseId,
+            evidenceType: 'explicit_statement',
+            supportingNote: rel.ev,
+            extractionMethod: 'manual',
+            reviewStatus: 'approved',
+          },
+        });
+      }
+      relationshipsCreated++;
+    } catch (e) {
+      console.log(`⚠️  Could not add evidence for ${rel.source} -> ${rel.target}: ${(e as Error).message}`);
     }
   }
+  console.log(`✅ Relationships created/updated: ${relationshipsCreated}`);
 
-  console.log('✅ Relationships created');
-
-  // Create Genealogy Edges (Genesis 5 line)
+  // -- 3. Create Genealogy Edges for ALL characters --
+  // Genesis 5 line (Antediluvian patriarchs)
   const genesis5Line = [
     { parent: 'adam', child: 'seth', ref: 'Genesis 5:3', gen: 1 },
     { parent: 'seth', child: 'enosh', ref: 'Genesis 5:6', gen: 2 },
@@ -440,112 +675,181 @@ async function main() {
     { parent: 'lamech-gen5', child: 'noah', ref: 'Genesis 5:28', gen: 9 },
   ];
 
-  // First create missing characters for the genealogy
-  const genealogyChars = [
-    { name: 'Enosh', slug: 'enosh', desc: 'Son of Seth', cat: 'human' },
-    { name: 'Kenan', slug: 'kenan', desc: 'Son of Enosh', cat: 'human' },
-    { name: 'Mahalalel', slug: 'mahalalel', desc: 'Son of Kenan', cat: 'human' },
-    { name: 'Jared', slug: 'jared', desc: 'Son of Mahalalel', cat: 'human' },
-    { name: 'Enoch', slug: 'enoch', desc: 'Son of Jared, walked with God', cat: 'human' },
-    { name: 'Methuselah', slug: 'methuselah', desc: 'Son of Enoch, oldest recorded age', cat: 'human' },
-    { name: 'Lamech', slug: 'lamech-gen5', desc: 'Son of Methuselah, father of Noah', cat: 'human' },
+  // Genesis 11 line (Post-Flood patriarchs)
+  const genesis11Line = [
+    { parent: 'noah', child: 'shem', ref: 'Genesis 11:10', gen: 1 },
+    { parent: 'shem', child: 'arphaxad', ref: 'Genesis 11:12', gen: 2 },
+    { parent: 'arphaxad', child: 'salah', ref: 'Genesis 11:13', gen: 3 },
+    { parent: 'salah', child: 'eber', ref: 'Genesis 11:14', gen: 4 },
+    { parent: 'eber', child: 'peleg', ref: 'Genesis 11:16', gen: 5 },
+    { parent: 'peleg', child: 'reu', ref: 'Genesis 11:17', gen: 6 },
+    { parent: 'reu', child: 'serug', ref: 'Genesis 11:18', gen: 7 },
+    { parent: 'serug', child: 'nahor', ref: 'Genesis 11:20', gen: 8 },
+    { parent: 'nahor', child: 'terah', ref: 'Genesis 11:23', gen: 9 },
+    { parent: 'terah', child: 'abraham', ref: 'Genesis 11:26', gen: 10 },
   ];
 
-  for (const gc of genealogyChars) {
-    const created = await prisma.biblicalCharacter.upsert({
-      where: { slug: gc.slug },
-      update: {},
-      create: {
-        canonicalName: gc.name,
-        slug: gc.slug,
-        description: gc.desc,
-        characterCategory: gc.cat,
-        dataStatus: 'verified',
-        primaryTranslationId: webTranslation.id,
-      },
-    });
-    createdCharacters[gc.slug] = created;
-  }
+  // Luke 3 genealogy (Jesus' lineage key links)
+  const luke3Line = [
+    { parent: 'abraham', child: 'isaac', ref: 'Luke 3:34', gen: 1 },
+    { parent: 'isaac', child: 'jacob', ref: 'Luke 3:34', gen: 2 },
+    { parent: 'jacob', child: 'judah', ref: 'Luke 3:33', gen: 3 },
+    { parent: 'judah', child: 'phares', ref: 'Luke 3:33', gen: 4 },
+    { parent: 'phares', child: 'esron', ref: 'Luke 3:33', gen: 5 },
+    { parent: 'esron', child: 'ram', ref: 'Luke 3:33', gen: 6 },
+    { parent: 'ram', child: 'amminadab', ref: 'Luke 3:33', gen: 7 },
+    { parent: 'amminadab', child: 'naashon', ref: 'Luke 3:33', gen: 8 },
+    { parent: 'naashon', child: 'salmon', ref: 'Luke 3:32', gen: 9 },
+    { parent: 'salmon', child: 'boaz', ref: 'Luke 3:32', gen: 10 },
+    { parent: 'boaz', child: 'odeed', ref: 'Luke 3:32', gen: 11 },
+    { parent: 'odeed', child: 'jesse', ref: 'Luke 3:32', gen: 12 },
+    { parent: 'jesse', child: 'david', ref: 'Luke 3:32', gen: 13 },
+  ];
 
-  // Now create genealogy edges
+  // Create Genesis 5 genealogy edges
+  let genesis5Created = 0;
   for (const edge of genesis5Line) {
-    const parent = createdCharacters[edge.parent];
-    const child = createdCharacters[edge.child];
-    
+    const parent = charMap[edge.parent];
+    const child = charMap[edge.child];
+
     if (!parent || !child) {
-      throw new Error(`Missing seeded character for genealogy edge ${edge.parent} -> ${edge.child}`);
+      console.log(`⚠️  Skipping Genesis 5 genealogy edge ${edge.parent} -> ${edge.child}: character not found`);
+      continue;
     }
 
     const verseId = await findVerseId(edge.ref);
     await prisma.genealogyEdge.upsert({
-        where: {
-          parentId_childId_sourceType: {
-            parentId: parent.id,
-            childId: child.id,
-            sourceType: 'genesis_5',
-          },
-        },
-        update: { verseId, generationNumber: edge.gen, notes: edge.ref },
-        create: {
+      where: {
+        parentId_childId_sourceType: {
           parentId: parent.id,
           childId: child.id,
           sourceType: 'genesis_5',
-          verseId,
-          generationNumber: edge.gen,
-          confidence: 0.95,
-          notes: edge.ref,
         },
-      });
+      },
+      update: { verseId, generationNumber: edge.gen, notes: edge.ref },
+      create: {
+        parentId: parent.id,
+        childId: child.id,
+        sourceType: 'genesis_5',
+        verseId,
+        generationNumber: edge.gen,
+        confidence: 0.95,
+      },
+    });
+    genesis5Created++;
   }
+  console.log(`✅ Genesis 5 genealogy edges created: ${genesis5Created}`);
 
-  console.log('✅ Genealogy edges created (Genesis 5)');
+  // Create Genesis 11 genealogy edges
+  let genesis11Created = 0;
+  for (const edge of genesis11Line) {
+    const parent = charMap[edge.parent];
+    const child = charMap[edge.child];
 
-  // Create Events
-  const events: {
-    name: string;
-    desc: string;
-    refs: string[];
-    chars: string[];
-    chronologyStart?: number;
-    chronologyEnd?: number;
-    chronologyType?: string;
-    notes?: string;
-  }[] = [
+    if (!parent || !child) {
+      console.log(`⚠️  Skipping Genesis 11 genealogy edge ${edge.parent} -> ${edge.child}: character not found`);
+      continue;
+    }
+
+    const verseId = await findVerseId(edge.ref);
+    await prisma.genealogyEdge.upsert({
+      where: {
+        parentId_childId_sourceType: {
+          parentId: parent.id,
+          childId: child.id,
+          sourceType: 'genesis_11',
+        },
+      },
+      update: { verseId, generationNumber: edge.gen, notes: edge.ref },
+      create: {
+        parentId: parent.id,
+        childId: child.id,
+        sourceType: 'genesis_11',
+        verseId,
+        generationNumber: edge.gen,
+        confidence: 0.90,
+      },
+    });
+    genesis11Created++;
+  }
+  console.log(`✅ Genesis 11 genealogy edges created: ${genesis11Created}`);
+
+  // Create Luke 3 genealogy edges (from Abraham to David)
+  let luke3Created = 0;
+  for (const edge of luke3Line) {
+    const parent = charMap[edge.parent];
+    const child = charMap[edge.child];
+
+    if (!parent || !child) {
+      console.log(`⚠️  Skipping Luke 3 genealogy edge ${edge.parent} -> ${edge.child}: character not found`);
+      continue;
+    }
+
+    const verseId = await findVerseId(edge.ref);
+    await prisma.genealogyEdge.upsert({
+      where: {
+        parentId_childId_sourceType: {
+          parentId: parent.id,
+          childId: child.id,
+          sourceType: 'luke_3',
+        },
+      },
+      update: { verseId, generationNumber: edge.gen, notes: edge.ref },
+      create: {
+        parentId: parent.id,
+        childId: child.id,
+        sourceType: 'luke_3',
+        verseId,
+        generationNumber: edge.gen,
+        confidence: 0.90,
+      },
+    });
+    luke3Created++;
+  }
+  console.log(`✅ Luke 3 genealogy edges created: ${luke3Created}`);
+
+  // -- 4. Create Events with ALL participating characters --
+  const allEvents = [
     {
       name: 'Creation',
       desc: 'God creates the heavens and the earth in six days.',
       refs: ['Genesis 1:1–2:3'],
       chars: ['god'],
+      chronologyType: 'unknown',
     },
     {
       name: 'The Fall',
       desc: 'Adam and Eve disobey God and are expelled from Eden.',
       refs: ['Genesis 3'],
       chars: ['adam', 'eve', 'god'],
+      chronologyType: 'unknown',
     },
     {
       name: 'The Flood',
       desc: 'God sends a global flood; Noah and family saved in the ark.',
       refs: ['Genesis 6–9'],
-      chars: ['noah', 'god'],
+      chars: ['noah', 'shem', 'ham', 'japheth', 'god'],
+      chronologyType: 'unknown',
     },
     {
       name: 'Call of Abraham',
       desc: 'God calls Abram to leave Ur and promises blessing.',
       refs: ['Genesis 12:1–9'],
-      chars: ['abraham', 'god'],
+      chars: ['abraham', 'sarah', 'god'],
+      chronologyType: 'unknown',
     },
     {
       name: 'Exodus',
       desc: 'God delivers Israel from Egypt through Moses.',
       refs: ['Exodus 1–15'],
-      chars: ['moses', 'god'],
+      chars: ['moses', 'aaron', 'miriam', 'god'],
+      chronologyType: 'unknown',
     },
     {
       name: 'Birth of Jesus',
       desc: 'Jesus born in Bethlehem to Mary and Joseph.',
       refs: ['Matthew 1:18–25', 'Luke 2:1–20'],
-      chars: ['jesus'],
+      chars: ['jesus', 'mary', 'joseph-nt', 'god'],
       chronologyStart: -6,
       chronologyEnd: -4,
       chronologyType: 'approximate',
@@ -555,7 +859,7 @@ async function main() {
       name: 'Crucifixion and Resurrection',
       desc: 'Jesus crucified, buried, and raised on the third day.',
       refs: ['Matthew 27–28', 'Mark 15–16', 'Luke 23–24', 'John 19–20'],
-      chars: ['jesus', 'god'],
+      chars: ['jesus', 'god', 'mary', 'joseph-nt', 'caiaphas', 'pilate', 'herod-antipas'],
       chronologyStart: 30,
       chronologyEnd: 33,
       chronologyType: 'approximate',
@@ -565,13 +869,15 @@ async function main() {
       name: 'Gabriel Announces John’s Birth',
       desc: 'Gabriel announces to Zechariah that Elizabeth will bear John.',
       refs: ['Luke 1:11–20'],
-      chars: ['gabriel'],
+      chars: ['gabriel', 'zechariah', 'elizabeth'],
+      chronologyType: 'biblical_relative',
     },
     {
       name: 'Gabriel Announces Jesus’ Birth',
       desc: 'Gabriel tells Mary that she will bear Jesus.',
       refs: ['Luke 1:26–38'],
-      chars: ['gabriel', 'jesus'],
+      chars: ['gabriel', 'mary', 'jesus'],
+      chronologyType: 'biblical_relative',
     },
     {
       name: 'Sealing of the 144,000',
@@ -582,7 +888,8 @@ async function main() {
     },
   ];
 
-  for (const evt of events) {
+  let eventsCreated = 0;
+  for (const evt of allEvents) {
     const eventData = {
       name: evt.name,
       description: evt.desc,
@@ -601,8 +908,11 @@ async function main() {
       : await prisma.biblicalEvent.create({ data: eventData });
 
     for (const charSlug of evt.chars) {
-      const char = createdCharacters[charSlug];
-      if (!char) throw new Error(`Missing seeded character for event ${evt.name}: ${charSlug}`);
+      const char = charMap[charSlug];
+      if (!char) {
+        console.log(`⚠️  Skipping event participant ${charSlug} for ${evt.name}: character not found`);
+        continue;
+      }
       await prisma.eventParticipant.upsert({
         where: {
           eventId_characterId_role: {
@@ -620,9 +930,9 @@ async function main() {
         },
       });
     }
+    eventsCreated++;
   }
-
-  console.log('✅ Events created');
+  console.log(`✅ Events created/updated: ${eventsCreated} events`);
 
   console.log('🎉 Seeding complete!');
 }

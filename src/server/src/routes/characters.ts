@@ -22,7 +22,7 @@ const mentionsQuerySchema = z.object({
   testament: z.enum(['OT', 'NT']).optional(),
   book: z.string().optional(),
   status: z.enum(['pending', 'approved', 'rejected', 'needs_review']).default('approved'),
-  limit: z.coerce.number().int().positive().max(200).default(100),
+  limit: z.coerce.number().int().positive().max(1000).default(100),
   offset: z.coerce.number().int().nonnegative().default(0),
 });
 
@@ -270,8 +270,12 @@ async function getAncestorsRecursivePrisma(
   const result: any[] = [];
   let currentId = characterId;
   let depth = 0;
+  const visited = new Set<string>();
 
   while (depth < maxDepth) {
+    if (visited.has(currentId)) break;
+    visited.add(currentId);
+
     const edge = await prisma.genealogyEdge.findFirst({
       where: {
         childId: currentId,
@@ -308,9 +312,12 @@ async function getDescendantsRecursivePrisma(
   source?: string
 ): Promise<any[]> {
   const result: any[] = [];
-  
+  const visited = new Set<string>();
+
   async function traverse(currentId: string, currentDepth: number) {
     if (currentDepth > maxDepth) return;
+    if (visited.has(currentId)) return;
+    visited.add(currentId);
 
     const childEdges = await prisma.genealogyEdge.findMany({
       where: {
