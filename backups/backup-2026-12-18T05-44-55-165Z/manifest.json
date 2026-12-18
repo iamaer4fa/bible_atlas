@@ -1,0 +1,22 @@
+{
+  "backupName": "backup-2026-12-18T05-44-56-180Z",
+  "createdAt": "2026-12-18T05:44:56.180Z",
+  "totalTables": 14,
+  "totalRecords": 31838,
+  "tables": [
+    "bible_translation",
+    "bible_book",
+    "bible_verse",
+    "biblical_character",
+    "character_alias",
+    "character_mention",
+    "character_relationship",
+    "relationship_evidence",
+    "genealogy_edge",
+    "biblical_event",
+    "event_participant",
+    "biblical_location",
+    "event_location",
+    "ai_generated_content"
+  ]
+}

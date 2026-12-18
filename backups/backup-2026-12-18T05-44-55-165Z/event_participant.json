@@ -1,0 +1,423 @@
+{
+  "table": "event_participant",
+  "exportedAt": "2026-12-18T05:44:56.177Z",
+  "recordCount": 13,
+  "data": [
+    {
+      "id": "169cb26b-f465-4769-b76f-9873771a2396",
+      "eventId": "51d6f90e-cf31-4c03-86b1-b962ed5dbece",
+      "characterId": "37832005-9727-4712-8d88-46769a53640c",
+      "role": "primary",
+      "evidenceReference": "Genesis 1:1–2:3",
+      "createdAt": "2026-12-18T05:25:59.240Z",
+      "event": {
+        "id": "51d6f90e-cf31-4c03-86b1-b962ed5dbece",
+        "name": "Creation",
+        "description": "God creates the heavens and the earth in six days.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.239Z",
+        "updatedAt": "2026-12-18T05:25:59.239Z"
+      },
+      "character": {
+        "id": "37832005-9727-4712-8d88-46769a53640c",
+        "canonicalName": "God",
+        "slug": "god",
+        "description": "The Creator, Father of Jesus Christ, the one true God.",
+        "characterCategory": "divine",
+        "biography": "God (Hebrew: אֱלֹהִים, 'Ĕlōhîm; YHWH) is the Creator of all things (Genesis 1:1). He revealed Himself to the patriarchs, delivered Israel from Egypt, gave the Law at Sinai, and sent His Son Jesus Christ for the salvation of the world. He is triune: Father, Son, and Holy Spirit. The Bible consistently presents Him as holy, just, merciful, faithful, and sovereign over all creation.",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.175Z",
+        "updatedAt": "2026-12-18T05:25:59.175Z"
+      }
+    },
+    {
+      "id": "8b0e001d-ec95-4fb5-a398-1e2bee8dc1c0",
+      "eventId": "930d0c59-ff00-4954-b9eb-0ff37921698a",
+      "characterId": "96c8a3f7-f3f7-459c-aeb7-8dff8054c9cb",
+      "role": "primary",
+      "evidenceReference": "Genesis 3",
+      "createdAt": "2026-12-18T05:25:59.242Z",
+      "event": {
+        "id": "930d0c59-ff00-4954-b9eb-0ff37921698a",
+        "name": "The Fall",
+        "description": "Adam and Eve disobey God and are expelled from Eden.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.242Z",
+        "updatedAt": "2026-12-18T05:25:59.242Z"
+      },
+      "character": {
+        "id": "96c8a3f7-f3f7-459c-aeb7-8dff8054c9cb",
+        "canonicalName": "Adam",
+        "slug": "adam",
+        "description": "The first man created by God according to the Genesis creation account.",
+        "characterCategory": "human",
+        "biography": "Adam (Hebrew: אָדָם, 'āḏām) is the first human being in the Bible's creation narrative. According to Genesis 1:26–27, God created humanity in His image, male and female. Genesis 2 provides a more detailed account: God formed Adam from the dust of the ground (Hebrew: אֲדָמָה, 'ăḏāmāh) and breathed into his nostrils the breath of life (Genesis 2:7). God placed Adam in the Garden of Eden to work and keep it (Genesis 2:15), giving him freedom to eat from any tree except the tree of the knowledge of good and evil (Genesis 2:16–17). Recognizing that \"it is not good that the man should be alone\" (Genesis 2:18), God created Eve from Adam's rib as a helper fit for him (Genesis 2:21–22). The serpent tempted Eve, who ate the forbidden fruit and gave some to Adam (Genesis 3:6). Their eyes were opened, they realized their nakedness, and they hid from God (Genesis 3:7–8). God pronounced judgments on the serpent, Eve, and Adam (Genesis 3:14–19), and expelled them from Eden (Genesis 3:22–24). Adam and Eve had Cain (Genesis 4:1), Abel (Genesis 4:2), and Seth (Genesis 4:25), plus other sons and daughters (Genesis 5:4). Adam lived 930 years (Genesis 5:5). His genealogy is traced in Genesis 5, 1 Chronicles 1:1, and Luke 3:38. Paul contrasts Adam with Christ in Romans 5:12–21 and 1 Corinthians 15:21–22, 45–49.",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.166Z",
+        "updatedAt": "2026-12-18T05:25:59.166Z"
+      }
+    },
+    {
+      "id": "fc4e3046-a1c1-4fc7-b352-202de5b9a17b",
+      "eventId": "930d0c59-ff00-4954-b9eb-0ff37921698a",
+      "characterId": "23afac22-10f4-4da9-9cf7-9f7a86a53c37",
+      "role": "primary",
+      "evidenceReference": "Genesis 3",
+      "createdAt": "2026-12-18T05:25:59.243Z",
+      "event": {
+        "id": "930d0c59-ff00-4954-b9eb-0ff37921698a",
+        "name": "The Fall",
+        "description": "Adam and Eve disobey God and are expelled from Eden.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.242Z",
+        "updatedAt": "2026-12-18T05:25:59.242Z"
+      },
+      "character": {
+        "id": "23afac22-10f4-4da9-9cf7-9f7a86a53c37",
+        "canonicalName": "Eve",
+        "slug": "eve",
+        "description": "The first woman, wife of Adam, created from his rib.",
+        "characterCategory": "human",
+        "biography": "Eve (Hebrew: חַוָּה, Ḥawwāh, \"living\" or \"life-giver\") is the first woman in the Bible. God created her from Adam's rib while he slept (Genesis 2:21–22). Adam named her \"Woman\" (Hebrew: אִשָּׁה, 'iššāh) because she was taken from \"Man\" (אִישׁ, 'îš) (Genesis 2:23). She was deceived by the serpent and ate from the tree of knowledge of good and evil, then gave the fruit to Adam (Genesis 3:1–6). God judged her with pain in childbirth and a desire for her husband who would rule over her (Genesis 3:16). She became the mother of Cain, Abel, Seth, and other children (Genesis 4:1–2, 25; 5:4).",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.168Z",
+        "updatedAt": "2026-12-18T05:25:59.168Z"
+      }
+    },
+    {
+      "id": "8828a6f4-1f92-4515-9dfc-73fa2c375028",
+      "eventId": "930d0c59-ff00-4954-b9eb-0ff37921698a",
+      "characterId": "37832005-9727-4712-8d88-46769a53640c",
+      "role": "primary",
+      "evidenceReference": "Genesis 3",
+      "createdAt": "2026-12-18T05:25:59.244Z",
+      "event": {
+        "id": "930d0c59-ff00-4954-b9eb-0ff37921698a",
+        "name": "The Fall",
+        "description": "Adam and Eve disobey God and are expelled from Eden.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.242Z",
+        "updatedAt": "2026-12-18T05:25:59.242Z"
+      },
+      "character": {
+        "id": "37832005-9727-4712-8d88-46769a53640c",
+        "canonicalName": "God",
+        "slug": "god",
+        "description": "The Creator, Father of Jesus Christ, the one true God.",
+        "characterCategory": "divine",
+        "biography": "God (Hebrew: אֱלֹהִים, 'Ĕlōhîm; YHWH) is the Creator of all things (Genesis 1:1). He revealed Himself to the patriarchs, delivered Israel from Egypt, gave the Law at Sinai, and sent His Son Jesus Christ for the salvation of the world. He is triune: Father, Son, and Holy Spirit. The Bible consistently presents Him as holy, just, merciful, faithful, and sovereign over all creation.",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.175Z",
+        "updatedAt": "2026-12-18T05:25:59.175Z"
+      }
+    },
+    {
+      "id": "5de580d5-b350-42de-855b-2623c1b5d7c3",
+      "eventId": "12f259d4-e554-4a8f-a11c-15b002d6a224",
+      "characterId": "23c74c40-7111-4d7d-8c94-212cd73f0c10",
+      "role": "primary",
+      "evidenceReference": "Genesis 6–9",
+      "createdAt": "2026-12-18T05:25:59.245Z",
+      "event": {
+        "id": "12f259d4-e554-4a8f-a11c-15b002d6a224",
+        "name": "The Flood",
+        "description": "God sends a global flood; Noah and family saved in the ark.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.244Z",
+        "updatedAt": "2026-12-18T05:25:59.244Z"
+      },
+      "character": {
+        "id": "23c74c40-7111-4d7d-8c94-212cd73f0c10",
+        "canonicalName": "Noah",
+        "slug": "noah",
+        "description": "Builder of the ark, saved from the Flood with his family.",
+        "characterCategory": "human",
+        "biography": "Noah (Hebrew: נֹחַ, Nōaḥ, \"rest\" or \"comfort\") was a righteous man who \"walked with God\" (Genesis 6:9). God commanded him to build an ark to save his family and pairs of animals from the Flood (Genesis 6:13–22). After the Flood, God established a covenant with Noah, promising never to destroy the earth by flood again, with the rainbow as a sign (Genesis 9:8–17). Noah became a farmer and planted a vineyard (Genesis 9:20). His three sons—Shem, Ham, and Japheth—repopulated the earth (Genesis 9:18–19).",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.173Z",
+        "updatedAt": "2026-12-18T05:25:59.173Z"
+      }
+    },
+    {
+      "id": "7cc19595-76c7-4124-bdb3-241b71752417",
+      "eventId": "12f259d4-e554-4a8f-a11c-15b002d6a224",
+      "characterId": "37832005-9727-4712-8d88-46769a53640c",
+      "role": "primary",
+      "evidenceReference": "Genesis 6–9",
+      "createdAt": "2026-12-18T05:25:59.246Z",
+      "event": {
+        "id": "12f259d4-e554-4a8f-a11c-15b002d6a224",
+        "name": "The Flood",
+        "description": "God sends a global flood; Noah and family saved in the ark.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.244Z",
+        "updatedAt": "2026-12-18T05:25:59.244Z"
+      },
+      "character": {
+        "id": "37832005-9727-4712-8d88-46769a53640c",
+        "canonicalName": "God",
+        "slug": "god",
+        "description": "The Creator, Father of Jesus Christ, the one true God.",
+        "characterCategory": "divine",
+        "biography": "God (Hebrew: אֱלֹהִים, 'Ĕlōhîm; YHWH) is the Creator of all things (Genesis 1:1). He revealed Himself to the patriarchs, delivered Israel from Egypt, gave the Law at Sinai, and sent His Son Jesus Christ for the salvation of the world. He is triune: Father, Son, and Holy Spirit. The Bible consistently presents Him as holy, just, merciful, faithful, and sovereign over all creation.",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.175Z",
+        "updatedAt": "2026-12-18T05:25:59.175Z"
+      }
+    },
+    {
+      "id": "5c73b397-1630-4635-9fac-ddd004005e88",
+      "eventId": "61b1dee8-04bb-4e36-9eed-43d570a0b19f",
+      "characterId": "74bc59f8-8a1b-47d2-af29-59f7f1abfcd8",
+      "role": "primary",
+      "evidenceReference": "Genesis 12:1–9",
+      "createdAt": "2026-12-18T05:25:59.247Z",
+      "event": {
+        "id": "61b1dee8-04bb-4e36-9eed-43d570a0b19f",
+        "name": "Call of Abraham",
+        "description": "God calls Abram to leave Ur and promises blessing.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.247Z",
+        "updatedAt": "2026-12-18T05:25:59.247Z"
+      },
+      "character": {
+        "id": "74bc59f8-8a1b-47d2-af29-59f7f1abfcd8",
+        "canonicalName": "Abraham",
+        "slug": "abraham",
+        "description": "Patriarch, father of faith, recipient of God's covenant promises.",
+        "characterCategory": "human",
+        "biography": "Abraham (originally Abram, Hebrew: אַבְרָהָם, 'Aḇrāhām, \"father of many nations\") was called by God to leave Ur of the Chaldeans for Canaan (Genesis 12:1–3). God made a covenant with him, promising land, descendants, and blessing to all nations (Genesis 15, 17). He believed God and it was counted to him as righteousness (Genesis 15:6). His wife Sarah bore Isaac in their old age (Genesis 21:1–3). He was willing to sacrifice Isaac at God's command (Genesis 22). He is a key figure in the genealogies of Jesus (Matthew 1:1–17; Luke 3:23–38).",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.174Z",
+        "updatedAt": "2026-12-18T05:25:59.174Z"
+      }
+    },
+    {
+      "id": "1f717806-6e12-4d1a-8132-23a9eb797afa",
+      "eventId": "61b1dee8-04bb-4e36-9eed-43d570a0b19f",
+      "characterId": "37832005-9727-4712-8d88-46769a53640c",
+      "role": "primary",
+      "evidenceReference": "Genesis 12:1–9",
+      "createdAt": "2026-12-18T05:25:59.248Z",
+      "event": {
+        "id": "61b1dee8-04bb-4e36-9eed-43d570a0b19f",
+        "name": "Call of Abraham",
+        "description": "God calls Abram to leave Ur and promises blessing.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.247Z",
+        "updatedAt": "2026-12-18T05:25:59.247Z"
+      },
+      "character": {
+        "id": "37832005-9727-4712-8d88-46769a53640c",
+        "canonicalName": "God",
+        "slug": "god",
+        "description": "The Creator, Father of Jesus Christ, the one true God.",
+        "characterCategory": "divine",
+        "biography": "God (Hebrew: אֱלֹהִים, 'Ĕlōhîm; YHWH) is the Creator of all things (Genesis 1:1). He revealed Himself to the patriarchs, delivered Israel from Egypt, gave the Law at Sinai, and sent His Son Jesus Christ for the salvation of the world. He is triune: Father, Son, and Holy Spirit. The Bible consistently presents Him as holy, just, merciful, faithful, and sovereign over all creation.",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.175Z",
+        "updatedAt": "2026-12-18T05:25:59.175Z"
+      }
+    },
+    {
+      "id": "ab35540b-cc15-418f-9fbb-fd7e3f1fd776",
+      "eventId": "e238d91a-9e4d-467a-912c-fa92fa3660eb",
+      "characterId": "42ab7310-7f70-47fd-91e6-9d89c0d91b5d",
+      "role": "primary",
+      "evidenceReference": "Exodus 1–15",
+      "createdAt": "2026-12-18T05:25:59.249Z",
+      "event": {
+        "id": "e238d91a-9e4d-467a-912c-fa92fa3660eb",
+        "name": "Exodus",
+        "description": "God delivers Israel from Egypt through Moses.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.248Z",
+        "updatedAt": "2026-12-18T05:25:59.248Z"
+      },
+      "character": {
+        "id": "42ab7310-7f70-47fd-91e6-9d89c0d91b5d",
+        "canonicalName": "Moses",
+        "slug": "moses",
+        "description": "Prophet, lawgiver, deliverer of Israel from Egypt.",
+        "characterCategory": "human",
+        "biography": "Moses (Hebrew: מֹשֶׁה, Mōšeh, \"drawn out\") was born to Hebrew parents in Egypt and raised in Pharaoh's household (Exodus 2). He fled to Midian after killing an Egyptian, where God called him from a burning bush to deliver Israel (Exodus 3–4). He led the Exodus, parted the Red Sea, received the Ten Commandments at Sinai (Exodus 19–20), and guided Israel through the wilderness for 40 years. He died on Mount Nebo, viewing the Promised Land (Deuteronomy 34).",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.177Z",
+        "updatedAt": "2026-12-18T05:25:59.177Z"
+      }
+    },
+    {
+      "id": "41ce27ff-accc-4f66-ad0f-88975ef7d87b",
+      "eventId": "e238d91a-9e4d-467a-912c-fa92fa3660eb",
+      "characterId": "37832005-9727-4712-8d88-46769a53640c",
+      "role": "primary",
+      "evidenceReference": "Exodus 1–15",
+      "createdAt": "2026-12-18T05:25:59.250Z",
+      "event": {
+        "id": "e238d91a-9e4d-467a-912c-fa92fa3660eb",
+        "name": "Exodus",
+        "description": "God delivers Israel from Egypt through Moses.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.248Z",
+        "updatedAt": "2026-12-18T05:25:59.248Z"
+      },
+      "character": {
+        "id": "37832005-9727-4712-8d88-46769a53640c",
+        "canonicalName": "God",
+        "slug": "god",
+        "description": "The Creator, Father of Jesus Christ, the one true God.",
+        "characterCategory": "divine",
+        "biography": "God (Hebrew: אֱלֹהִים, 'Ĕlōhîm; YHWH) is the Creator of all things (Genesis 1:1). He revealed Himself to the patriarchs, delivered Israel from Egypt, gave the Law at Sinai, and sent His Son Jesus Christ for the salvation of the world. He is triune: Father, Son, and Holy Spirit. The Bible consistently presents Him as holy, just, merciful, faithful, and sovereign over all creation.",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.175Z",
+        "updatedAt": "2026-12-18T05:25:59.175Z"
+      }
+    },
+    {
+      "id": "9a7558bd-e0ba-457b-8aa8-3bdc75f257ad",
+      "eventId": "af4f3e92-c006-49ec-96be-7363da494a2c",
+      "characterId": "b4d17e2f-891f-4a92-8197-a227bf794e1b",
+      "role": "primary",
+      "evidenceReference": "Matthew 1:18–25, Luke 2:1–20",
+      "createdAt": "2026-12-18T05:25:59.251Z",
+      "event": {
+        "id": "af4f3e92-c006-49ec-96be-7363da494a2c",
+        "name": "Birth of Jesus",
+        "description": "Jesus born in Bethlehem to Mary and Joseph.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.250Z",
+        "updatedAt": "2026-12-18T05:25:59.250Z"
+      },
+      "character": {
+        "id": "b4d17e2f-891f-4a92-8197-a227bf794e1b",
+        "canonicalName": "Jesus",
+        "slug": "jesus",
+        "description": "The Son of God, Messiah, Savior of the world.",
+        "characterCategory": "divine",
+        "biography": "Jesus (Hebrew: יֵשׁוּעַ, Yēšūaʿ, \"YHWH saves\"; Greek: Ἰησοῦς, Iēsous) is the central figure of the New Testament. Born of the Virgin Mary in Bethlehem (Matthew 1:18–25; Luke 2:1–7), He began His ministry around age 30, preaching the Kingdom of God, performing miracles, and calling disciples. He was crucified under Pontius Pilate, died, was buried, and rose on the third day (1 Corinthians 15:3–4). He ascended to heaven and will return to judge the living and the dead. He is the fulfillment of Old Testament prophecy and the mediator of the New Covenant.",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.176Z",
+        "updatedAt": "2026-12-18T05:25:59.176Z"
+      }
+    },
+    {
+      "id": "e4128a96-f580-4dbc-817f-96d2be6fec60",
+      "eventId": "d5099216-a8f6-4405-9f70-da4cf4733d6f",
+      "characterId": "b4d17e2f-891f-4a92-8197-a227bf794e1b",
+      "role": "primary",
+      "evidenceReference": "Matthew 27–28, Mark 15–16, Luke 23–24, John 19–20",
+      "createdAt": "2026-12-18T05:25:59.252Z",
+      "event": {
+        "id": "d5099216-a8f6-4405-9f70-da4cf4733d6f",
+        "name": "Crucifixion and Resurrection",
+        "description": "Jesus crucified, buried, and raised on the third day.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.252Z",
+        "updatedAt": "2026-12-18T05:25:59.252Z"
+      },
+      "character": {
+        "id": "b4d17e2f-891f-4a92-8197-a227bf794e1b",
+        "canonicalName": "Jesus",
+        "slug": "jesus",
+        "description": "The Son of God, Messiah, Savior of the world.",
+        "characterCategory": "divine",
+        "biography": "Jesus (Hebrew: יֵשׁוּעַ, Yēšūaʿ, \"YHWH saves\"; Greek: Ἰησοῦς, Iēsous) is the central figure of the New Testament. Born of the Virgin Mary in Bethlehem (Matthew 1:18–25; Luke 2:1–7), He began His ministry around age 30, preaching the Kingdom of God, performing miracles, and calling disciples. He was crucified under Pontius Pilate, died, was buried, and rose on the third day (1 Corinthians 15:3–4). He ascended to heaven and will return to judge the living and the dead. He is the fulfillment of Old Testament prophecy and the mediator of the New Covenant.",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.176Z",
+        "updatedAt": "2026-12-18T05:25:59.176Z"
+      }
+    },
+    {
+      "id": "93a78736-af3b-449b-8c35-33fce9e14fea",
+      "eventId": "d5099216-a8f6-4405-9f70-da4cf4733d6f",
+      "characterId": "37832005-9727-4712-8d88-46769a53640c",
+      "role": "primary",
+      "evidenceReference": "Matthew 27–28, Mark 15–16, Luke 23–24, John 19–20",
+      "createdAt": "2026-12-18T05:25:59.253Z",
+      "event": {
+        "id": "d5099216-a8f6-4405-9f70-da4cf4733d6f",
+        "name": "Crucifixion and Resurrection",
+        "description": "Jesus crucified, buried, and raised on the third day.",
+        "chronologyStart": null,
+        "chronologyEnd": null,
+        "chronologyType": "biblical_relative",
+        "confidence": "0.9",
+        "notes": null,
+        "createdAt": "2026-12-18T05:25:59.252Z",
+        "updatedAt": "2026-12-18T05:25:59.252Z"
+      },
+      "character": {
+        "id": "37832005-9727-4712-8d88-46769a53640c",
+        "canonicalName": "God",
+        "slug": "god",
+        "description": "The Creator, Father of Jesus Christ, the one true God.",
+        "characterCategory": "divine",
+        "biography": "God (Hebrew: אֱלֹהִים, 'Ĕlōhîm; YHWH) is the Creator of all things (Genesis 1:1). He revealed Himself to the patriarchs, delivered Israel from Egypt, gave the Law at Sinai, and sent His Son Jesus Christ for the salvation of the world. He is triune: Father, Son, and Holy Spirit. The Bible consistently presents Him as holy, just, merciful, faithful, and sovereign over all creation.",
+        "dataStatus": "verified",
+        "primaryTranslationId": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+        "createdAt": "2026-12-18T05:25:59.175Z",
+        "updatedAt": "2026-12-18T05:25:59.175Z"
+      }
+    }
+  ]
+}

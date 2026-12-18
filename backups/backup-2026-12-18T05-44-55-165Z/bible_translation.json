@@ -1,0 +1,19 @@
+{
+  "table": "bible_translation",
+  "exportedAt": "2026-12-18T05:44:55.200Z",
+  "recordCount": 1,
+  "data": [
+    {
+      "id": "7ddcb2ea-1fb0-4c5d-aebe-02a21ec1b600",
+      "name": "World English Bible",
+      "abbreviation": "WEB",
+      "language": "en",
+      "license": "Public Domain",
+      "copyrightNotice": "The World English Bible is Public Domain. You may copy, publish, distribute, redistribute, sell, give away, quote, memorize, read publicly, broadcast, or use the World English Bible in any way you see fit.",
+      "sourceUri": "https://ebible.org/Scriptures/web.zip",
+      "importVersion": "2026-12-18T05:26:05.294Z",
+      "createdAt": "2026-12-18T05:25:59.095Z",
+      "updatedAt": "2026-12-18T05:26:05.321Z"
+    }
+  ]
+}

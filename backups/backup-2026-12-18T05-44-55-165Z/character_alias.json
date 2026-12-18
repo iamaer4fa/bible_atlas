@@ -1,0 +1,227 @@
+{
+  "table": "character_alias",
+  "exportedAt": "2026-12-18T05:44:56.155Z",
+  "recordCount": 22,
+  "data": [
+    {
+      "id": "fa3b137f-94e5-4015-95b1-14a408d6dcdb",
+      "characterId": "74bc59f8-8a1b-47d2-af29-59f7f1abfcd8",
+      "alias": "Abram",
+      "language": "en",
+      "aliasType": "birth_name",
+      "sourceReference": "Genesis 17:5",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:25:59.181Z"
+    },
+    {
+      "id": "e7f93562-b5d2-43e0-b8ed-717ff3bd6a5e",
+      "characterId": "a923a93f-d036-410a-ba18-2a76db57ddef",
+      "alias": "Saul",
+      "language": "en",
+      "aliasType": "birth_name",
+      "sourceReference": "Acts 13:9",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:25:59.183Z"
+    },
+    {
+      "id": "065e234f-028f-40c3-9b4a-fe529a77d2d4",
+      "characterId": "37832005-9727-4712-8d88-46769a53640c",
+      "alias": "YHWH",
+      "language": "en",
+      "aliasType": "transliteration",
+      "sourceReference": "Exodus 3:15",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:25:59.184Z"
+    },
+    {
+      "id": "7946148a-6dbb-40e3-8966-f169bd3a63b5",
+      "characterId": "37832005-9727-4712-8d88-46769a53640c",
+      "alias": "LORD",
+      "language": "en",
+      "aliasType": "title",
+      "sourceReference": "Genesis 2:4",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:25:59.185Z"
+    },
+    {
+      "id": "7bd6c667-27a7-4db1-8958-3dc84aa72294",
+      "characterId": "b4d17e2f-891f-4a92-8197-a227bf794e1b",
+      "alias": "Christ",
+      "language": "en",
+      "aliasType": "title",
+      "sourceReference": "Matthew 1:16",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:25:59.185Z"
+    },
+    {
+      "id": "51350f4c-8fb8-46c9-942b-4400ec0001f3",
+      "characterId": "b4d17e2f-891f-4a92-8197-a227bf794e1b",
+      "alias": "Yeshua",
+      "language": "en",
+      "aliasType": "transliteration",
+      "sourceReference": "Matthew 1:21",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:25:59.186Z"
+    },
+    {
+      "id": "5d61fb48-7ffa-43a2-a1dc-c1ff6775235c",
+      "characterId": "c2715fd1-a9f9-4626-b712-f3072d15790a",
+      "alias": "Simon",
+      "language": "en",
+      "aliasType": "birth_name",
+      "sourceReference": "Matthew 16:17",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.932Z"
+    },
+    {
+      "id": "5a750cf5-d1b4-4031-b6f4-206ee94854ac",
+      "characterId": "c2715fd1-a9f9-4626-b712-f3072d15790a",
+      "alias": "Cephas",
+      "language": "en",
+      "aliasType": "transliteration",
+      "sourceReference": "John 1:42",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.933Z"
+    },
+    {
+      "id": "7b4e89a0-19a5-4ae2-b61f-bd874fd08a5a",
+      "characterId": "a2a2669c-97c8-493b-b323-e469a8d58ecb",
+      "alias": "Israel",
+      "language": "en",
+      "aliasType": "later_name",
+      "sourceReference": "Genesis 32:28",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.936Z"
+    },
+    {
+      "id": "974dc81f-7715-4a8c-aeca-1bb9932dc6ca",
+      "characterId": "c2715fd1-a9f9-4626-b712-f3072d15790a",
+      "alias": "Simon Peter",
+      "language": "en",
+      "aliasType": "full_name",
+      "sourceReference": "Matthew 16:18",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.937Z"
+    },
+    {
+      "id": "afba216a-b8f3-4cb7-b920-ce0c3b4eae23",
+      "characterId": "93e513bd-58bd-49f4-824a-dcc9850ac33c",
+      "alias": "John the Baptizer",
+      "language": "en",
+      "aliasType": "title",
+      "sourceReference": "Matthew 3:1",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.938Z"
+    },
+    {
+      "id": "12ef2704-9387-422d-84d1-fbe95cf214e4",
+      "characterId": "1977a3bf-b964-485e-b9c9-7c98cacf7c0a",
+      "alias": "the Devil",
+      "language": "en",
+      "aliasType": "title",
+      "sourceReference": "Revelation 12:9",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.939Z"
+    },
+    {
+      "id": "4ff78c85-9fe7-4d71-9016-f757870a702b",
+      "characterId": "1977a3bf-b964-485e-b9c9-7c98cacf7c0a",
+      "alias": "Lucifer",
+      "language": "en",
+      "aliasType": "title",
+      "sourceReference": "Isaiah 14:12",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.940Z"
+    },
+    {
+      "id": "15914fe9-6d92-4cf4-95d6-30b5153c539c",
+      "characterId": "9aa67e57-a2e1-4ff5-851d-81eb64c39c6c",
+      "alias": "James the Greater",
+      "language": "en",
+      "aliasType": "title",
+      "sourceReference": "Mark 3:17",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.941Z"
+    },
+    {
+      "id": "3d07b7cb-a115-4d45-aa00-54ec1487c12e",
+      "characterId": "759a85fd-aaeb-4330-9bd5-14baea7c4b94",
+      "alias": "John the Beloved",
+      "language": "en",
+      "aliasType": "title",
+      "sourceReference": "John 21:20",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.942Z"
+    },
+    {
+      "id": "4b178358-637e-4cdc-8298-d77a444b8212",
+      "characterId": "ccb9de70-6268-4c20-bd5d-47bbc4374803",
+      "alias": "Didymus",
+      "language": "en",
+      "aliasType": "transliteration",
+      "sourceReference": "John 11:16",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.942Z"
+    },
+    {
+      "id": "edd982f9-5d04-415e-958b-258a4b2f44a8",
+      "characterId": "39919ffa-0d07-4046-a678-706a80257fe4",
+      "alias": "Levi",
+      "language": "en",
+      "aliasType": "birth_name",
+      "sourceReference": "Mark 2:14",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.943Z"
+    },
+    {
+      "id": "8ce1409c-83e6-4ed6-914e-1196cc66bb58",
+      "characterId": "286d0fe7-5b06-46fa-92a6-60c1d8d66454",
+      "alias": "Joseph",
+      "language": "en",
+      "aliasType": "birth_name",
+      "sourceReference": "Acts 4:36",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.944Z"
+    },
+    {
+      "id": "f3f141cf-4064-4db0-8a1b-08c6603c4930",
+      "characterId": "2028bfbd-720c-4149-931d-eaab11e23e8e",
+      "alias": "John Mark",
+      "language": "en",
+      "aliasType": "full_name",
+      "sourceReference": "Acts 12:12",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.945Z"
+    },
+    {
+      "id": "dee90ab0-7f45-4a2a-9dc0-bd296d1597b3",
+      "characterId": "05f588ae-1f3b-4bce-a2e3-316eb70a98f2",
+      "alias": "Silvanus",
+      "language": "en",
+      "aliasType": "transliteration",
+      "sourceReference": "1 Thessalonians 1:1",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.946Z"
+    },
+    {
+      "id": "6ccdf185-9d8b-4500-9110-5c82c4db8407",
+      "characterId": "7fd13ebd-e3db-4666-af9b-f1c27de8d935",
+      "alias": "Stephanos",
+      "language": "en",
+      "aliasType": "transliteration",
+      "sourceReference": "Acts 6:5",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.947Z"
+    },
+    {
+      "id": "5435af09-29d8-4329-853a-99c90b6751d1",
+      "characterId": "8b7cacd5-438d-4869-9673-add52cef4108",
+      "alias": "Philip the Deacon",
+      "language": "en",
+      "aliasType": "title",
+      "sourceReference": "Acts 6:5",
+      "isPrimary": false,
+      "createdAt": "2026-12-18T05:26:34.948Z"
+    }
+  ]
+}
