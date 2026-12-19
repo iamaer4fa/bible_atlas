@@ -557,8 +557,26 @@ async function main() {
     { source: 'aaron', target: 'miriam', type: 'sibling', dir: 'bidirectional', desc: 'Siblings', ev: 'Exodus 2' },
     { source: 'aaron', target: 'moses', type: 'sibling', dir: 'bidirectional', desc: 'Siblings', ev: 'Exodus 2' },
 
+    // Aaron's sons
+    { source: 'aaron', target: 'nadab-aaron', type: 'parent', dir: 'unidirectional', desc: 'Father of Nadab (eldest son)', ev: 'Exodus 6:23' },
+    { source: 'aaron', target: 'abihu', type: 'parent', dir: 'unidirectional', desc: 'Father of Abihu', ev: 'Exodus 6:23' },
+    { source: 'aaron', target: 'eleazar', type: 'parent', dir: 'unidirectional', desc: 'Father of Eleazar', ev: 'Exodus 6:23' },
+    { source: 'aaron', target: 'ithamar', type: 'parent', dir: 'unidirectional', desc: 'Father of Ithamar', ev: 'Exodus 6:23' },
+    { source: 'elisheba', target: 'nadab-aaron', type: 'parent', dir: 'unidirectional', desc: 'Mother of Nadab', ev: 'Exodus 6:23' },
+    { source: 'elisheba', target: 'abihu', type: 'parent', dir: 'unidirectional', desc: 'Mother of Abihu', ev: 'Exodus 6:23' },
+    { source: 'elisheba', target: 'eleazar', type: 'parent', dir: 'unidirectional', desc: 'Mother of Eleazar', ev: 'Exodus 6:23' },
+    { source: 'elisheba', target: 'ithamar', type: 'parent', dir: 'unidirectional', desc: 'Mother of Ithamar', ev: 'Exodus 6:23' },
+
+    // Jeroboam's family
+    { source: 'jeroboam', target: 'nadab-jeroboam', type: 'parent', dir: 'unidirectional', desc: 'Father of Nadab', ev: '1 Kings 14:20' },
+    { source: 'nadab-jeroboam', target: 'baasha', type: 'enemy', dir: 'unidirectional', desc: 'Killed by Baasha', ev: '1 Kings 15:27' },
+
     // David's family
     { source: 'david', target: 'bathsheba', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: '2 Samuel 11:27' },
+    { source: 'david', target: 'abigail', type: 'spouse', dir: 'bidirectional', desc: 'Wife after Nabal\'s death', ev: '1 Samuel 25:42' },
+    { source: 'nabal', target: 'abigail', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: '1 Samuel 25:3' },
+    { source: 'david', target: 'chileab', type: 'child', dir: 'unidirectional', desc: 'Son of David and Abigail (also called Daniel)', ev: '1 Chronicles 3:1' },
+    { source: 'abigail', target: 'chileab', type: 'child', dir: 'unidirectional', desc: 'Mother of Chileab (Daniel)', ev: '1 Chronicles 3:1' },
     { source: 'david', target: 'absalom', type: 'child', dir: 'unidirectional', desc: 'Son of David', ev: '2 Samuel 13–18' },
     { source: 'david', target: 'amnon', type: 'child', dir: 'unidirectional', desc: 'Son of David', ev: '2 Samuel 13' },
     { source: 'david', target: 'tamar', type: 'child', dir: 'unidirectional', desc: 'Daughter of David', ev: '2 Samuel 13' },
