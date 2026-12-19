@@ -112,7 +112,7 @@ The character-data seed also indexes unambiguous exact character-name occurrence
 - **PostgreSQL**: `bible_atlas` / (from .env)
 - **pgAdmin**: `admin@bibleatlas.local` / (from .env)
 
-# For future runs, if you change the password in docker/.env, you'll need to run docker compose down -v and docker compose up -d to reinitialize the database with the new password.
+For future runs, if you change the password in docker/.env, you'll need to run docker compose down -v and docker compose up -d to reinitialize the database with the new password.
 
 ## Development
 
