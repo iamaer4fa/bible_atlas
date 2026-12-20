@@ -6,6 +6,16 @@
 
 set -e
 
+# Portable in-place sed: GNU sed (Linux) accepts `sed -i` with no extension,
+# but BSD sed (macOS) requires `sed -i ''`.
+sed_inplace() {
+  if [[ "$OSTYPE" == "darwin"* ]]; then
+    sed -i '' "$@"
+  else
+    sed -i "$@"
+  fi
+}
+
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$PROJECT_DIR"
 
@@ -48,7 +58,7 @@ EOF
 ACTUAL_PASSWORD=$(grep 'POSTGRES_PASSWORD=' "$DOCKER_DIR/.env" | cut -d'=' -f2)
 if [ "$ACTUAL_PASSWORD" != "$PASSWORD" ]; then
   echo "⚠️  WARNING: Password mismatch! Expected '$PASSWORD', got '$ACTUAL_PASSWORD'"
-  sed -i "s/POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$PASSWORD/" "$DOCKER_DIR/.env"
+  sed_inplace "s/POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$PASSWORD/" "$DOCKER_DIR/.env"
   ACTUAL_PASSWORD=$(grep 'POSTGRES_PASSWORD=' "$DOCKER_DIR/.env" | cut -d'=' -f2)
 fi
 echo "   ✅ .env file created with POSTGRES_PASSWORD=$PASSWORD"

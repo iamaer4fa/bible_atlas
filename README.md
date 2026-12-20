@@ -84,18 +84,31 @@ bible-visuals/
 ## Quick Start
 
 ### Prerequisites
-- Docker & Docker Compose
+- Docker & Docker Compose (Docker Desktop on Windows/Mac)
+- Node.js >= 22 (only needed for the non-Docker dev path below)
 - 4GB+ RAM recommended
 
 ### Start Application
+
+**macOS / Linux:**
 ```bash
 bash setup.sh
 ```
 
-The setup script builds and starts the Docker services, installs dependencies, synchronizes the Prisma schema, imports the WEB Bible verses, seeds the character data, bootstraps the first administrator, and verifies the API is ready. The generated administrator login is displayed once during setup. To choose a PostgreSQL password, pass it as the first argument:
+**Windows (PowerShell):**
+```powershell
+.\setup.ps1
+```
+
+To choose a PostgreSQL password, pass it as the first argument:
 ```bash
 bash setup.sh your_postgres_password
 ```
+```powershell
+.\setup.ps1 your_postgres_password
+```
+
+The setup script builds and starts the Docker services, installs dependencies, synchronizes the Prisma schema, imports the WEB Bible verses, seeds the character data, bootstraps the first administrator, and verifies the API is ready. The generated administrator login is displayed once during setup.
 
 For account creation, email verification, and the first administrator setup, see [Getting started with a Bible Atlas account](docs/getting-started-users.md).
 
@@ -115,7 +128,16 @@ The character-data seed also indexes unambiguous exact character-name occurrence
 - **PostgreSQL**: `bible_atlas` / (from .env)
 - **pgAdmin**: `admin@bibleatlas.local` / (from .env)
 
-For local development, `docker compose down -v` removes the containers and database volumes, permanently clearing the local database. It does not need `BETTER_AUTH_SECRET`; the secret is required only when starting the API, and `setup.sh` generates one if missing. To reset and repopulate the database from the installation seeds, run `docker compose down -v` from `docker/`, then run `bash setup.sh [postgres_password]` from the repository root. Do not use `-v` if you need to keep the current database contents.
+### Platform Support
+| Platform | Setup script | Notes |
+|----------|--------------|-------|
+| macOS | `bash setup.sh` | Fully compatible (bash + Docker Desktop). |
+| Linux | `bash setup.sh` | Fully compatible (bash + Docker Engine/Compose). |
+| Windows | `.\setup.ps1` | PowerShell equivalent of `setup.sh`. Requires Docker Desktop and Node.js >= 22. |
+
+`setup.sh` and `setup.ps1` perform the same steps: start Docker services, install npm dependencies, sync the Prisma schema, import the WEB Bible verses, seed characters/relationships/events, bootstrap the first administrator, and verify the API is healthy.
+
+For local development, `docker compose down -v` removes the containers and database volumes, permanently clearing the local database. It does not need `BETTER_AUTH_SECRET`; the secret is required only when starting the API, and the setup script generates one if missing. To reset and repopulate the database from the installation seeds, run `docker compose down -v` from `docker/`, then run `bash setup.sh [postgres_password]` (macOS/Linux) or `.\setup.ps1 [postgres_password]` (Windows) from the repository root. Do not use `-v` if you need to keep the current database contents.
 
 ## Development
 
