@@ -173,6 +173,10 @@ export function AdminPage() {
   const [reviewNote, setReviewNote] = useState('');
   const [users, setUsers] = useState<UserRow[]>([]);
   const [userEdits, setUserEdits] = useState<Record<string, { role: UserRow['role']; isActive: boolean; reason: string }>>({});
+  const [newUser, setNewUser] = useState<{ name: string; email: string; role: UserRow['role']; password: string; changeReason: string }>({
+    name: '', email: '', role: 'USER', password: '', changeReason: '',
+  });
+  const [creating, setCreating] = useState(false);
   const [evidenceBook, setEvidenceBook] = useState('');
   const [evidenceChapter, setEvidenceChapter] = useState('1');
   const [evidenceVerse, setEvidenceVerse] = useState('1');
@@ -429,6 +433,36 @@ export function AdminPage() {
       setError(cause instanceof Error ? cause.message : 'Could not update user');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const createUser = async (event: FormEvent) => {
+    event.preventDefault();
+    setError('');
+    setNotice('');
+    if (newUser.changeReason.trim().length < 8) {
+      setError('Provide a reason of at least 8 characters for creating the account.');
+      return;
+    }
+    setCreating(true);
+    try {
+      await fetchApi(`/api/admin/users`, {
+        method: 'POST',
+        body: JSON.stringify({
+          name: newUser.name.trim(),
+          email: newUser.email.trim().toLowerCase(),
+          role: newUser.role,
+          password: newUser.password,
+          changeReason: newUser.changeReason.trim(),
+        }),
+      });
+      setNotice(`Created account for ${newUser.email}.`);
+      setNewUser({ name: '', email: '', role: 'USER', password: '', changeReason: '' });
+      await refreshUsers();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not create user');
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -747,6 +781,36 @@ export function AdminPage() {
       {tab === 'users' && isAdmin && (
         <section className="overflow-x-auto rounded-xl border border-stone-200 bg-white p-5">
           <h2 className="mb-4 text-xl font-semibold text-stone-900">Users and roles</h2>
+          <form onSubmit={createUser} className="space-y-4 mb-6 rounded-xl border border-stone-200 bg-stone-50 p-4">
+            <div className="grid gap-4 sm:grid-cols-4">
+              <label className="block text-sm font-medium text-stone-700">
+                Name <span className="text-stone-500 font-normal">*</span>
+                <input type="text" required minLength={2} maxLength={200} className={inputClass()} mt-1 value={newUser.name} onChange={(event) => setNewUser((current) => ({ ...current, name: event.target.value }))} />
+              </label>
+              <label className="block text-sm font-medium text-stone-700">
+                Email <span className="text-stone-500 font-normal">*</span>
+                <input type="email" required maxLength={300} className={inputClass()} mt-1 value={newUser.email} onChange={(event) => setNewUser((current) => ({ ...current, email: event.target.value }))} />
+              </label>
+              <label className="block text-sm font-medium text-stone-700">
+                Role
+                <select className={inputClass()} mt-1 value={newUser.role} onChange={(event) => setNewUser((current) => ({ ...current, role: event.target.value as UserRow['role'] }))}>
+                  <option value="USER">USER</option>
+                  <option value="EDITOR">EDITOR</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-stone-700">
+                Password <span className="text-stone-500 font-normal">*</span>
+                <input type="password" required minLength={12} maxLength={128} className={inputClass()} mt-1 value={newUser.password} onChange={(event) => setNewUser((current) => ({ ...current, password: event.target.value }))} />
+                <p className="mt-1 text-xs text-stone-500">At least 12 characters.</p>
+              </label>
+            </div>
+            <label className="block text-sm font-medium text-stone-700" htmlFor="new-user-reason">Reason for creating account <span className="text-stone-500 font-normal">*</span></label>
+            <textarea id="new-user-reason" required minLength={8} maxLength={2000} className={`${inputClass()} min-h-20`} value={newUser.changeReason} onChange={(event) => setNewUser((current) => ({ ...current, changeReason: event.target.value }))} />
+            <button disabled={creating} className="rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+              {creating ? 'Creating…' : 'Create user'}
+            </button>
+          </form>
           <table className="w-full min-w-[52rem] text-left text-sm">
             <thead className="border-b border-stone-200 text-stone-600">
               <tr><th className="p-2">Account</th><th className="p-2">Verified</th><th className="p-2">Role</th><th className="p-2">Active</th><th className="p-2">Reason</th><th className="p-2"></th></tr>

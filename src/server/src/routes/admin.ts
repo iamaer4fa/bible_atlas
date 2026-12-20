@@ -4,6 +4,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { requireAuthenticatedUser, type AuthenticatedUser } from '../lib/authorization.js';
 import { requireTrustedOrigin } from '../lib/csrf.js';
+import { hashPassword } from '../lib/password.js';
 
 const prisma = new PrismaClient();
 const editorRoles = ['EDITOR', 'ADMIN'] as const;
@@ -166,6 +167,14 @@ const updateUserSchema = z.object({
 }).strict().refine((value) => value.role !== undefined || value.isActive !== undefined, {
   message: 'Provide a role or account status change',
 });
+
+const createUserSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  email: z.string().email().max(300),
+  role: z.enum(['USER', 'EDITOR', 'ADMIN']).default('USER'),
+  password: z.string().min(12).max(128),
+  changeReason: z.string().trim().min(8).max(2000),
+}).strict();
 
 const verseLookupSchema = z.object({
   bookId: z.string().uuid(),
@@ -1430,6 +1439,60 @@ export async function adminRoutes(fastify: FastifyInstance) {
         return updated;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
       return reply.send({ data: user });
+    } catch (error) {
+      return sendEditorialError(reply, error);
+    }
+  });
+
+  fastify.post('/admin/users', {
+    preHandler: [requireAuthenticatedUser(['ADMIN']), requireTrustedOrigin],
+  }, async (request, reply) => {
+    const body = createUserSchema.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: 'Invalid user creation', details: body.error.flatten() });
+    const actor = request.authUser!;
+    try {
+      const user = await prisma.$transaction(async (tx) => {
+        const existingUser = await tx.user.findFirst({
+          where: { email: { equals: body.data.email, mode: 'insensitive' } },
+          select: { id: true },
+        });
+        if (existingUser) throw new EditorialError('An account with this email already exists', 409);
+
+        const id = randomUUID();
+        const passwordHash = await hashPassword(body.data.password);
+        const created = await tx.user.create({
+          data: {
+            id,
+            name: body.data.name,
+            email: body.data.email.toLowerCase(),
+            emailVerified: true,
+            role: body.data.role,
+            isActive: true,
+          },
+          select: { id: true, name: true, email: true, role: true, isActive: true, emailVerified: true, createdAt: true },
+        });
+        await tx.account.create({
+          data: {
+            id: randomUUID(),
+            accountId: id,
+            providerId: 'credential',
+            userId: id,
+            password: passwordHash,
+          },
+        });
+        await createRevision(tx, {
+          entityType: 'user',
+          entityId: id,
+          operation: 'CREATE',
+          status: 'PUBLISHED',
+          previousValues: null,
+          newValues: created,
+          changeReason: body.data.changeReason,
+          actor,
+        });
+        return created;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      return reply.code(201).send({ data: user });
     } catch (error) {
       return sendEditorialError(reply, error);
     }

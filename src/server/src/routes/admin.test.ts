@@ -161,4 +161,21 @@ describe('editorial API authorization', () => {
     expect(response.statusCode).toBe(401);
     expect(response.headers['cache-control']).toBe('private, no-store');
   });
+
+  it('requires authentication to create a user and prevents caching', async () => {
+    const response = await server.inject({
+      method: 'POST',
+      url: '/api/admin/users',
+      headers: { 'content-type': 'application/json' },
+      payload: {
+        name: 'New User',
+        email: 'new-user@example.test',
+        password: 'a-long-test-password',
+        changeReason: 'Administrative account provisioning for a new team member.',
+      },
+    });
+    expect(response.statusCode).toBe(401);
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(response.json()).toEqual({ error: 'Authentication required' });
+  });
 });
