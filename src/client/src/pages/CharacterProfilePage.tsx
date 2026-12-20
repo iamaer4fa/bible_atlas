@@ -14,6 +14,7 @@ import {
   CharacterMention,
   CharacterRelationship,
 } from '../lib/api';
+import { formatRelationshipType } from '../lib/relationship-labels';
 
 function formatChronology(event: BiblicalEvent): string {
   if (event.chronologyStart === null) return 'No year established';
@@ -76,6 +77,7 @@ export function CharacterProfilePage() {
         setEvents(eventResponse.data);
         setGenealogy({
           direction: 'descendants',
+          sourceType: ancestorsResponse.data.sourceType ?? descendantsResponse.data.sourceType ?? null,
           ancestors: ancestorsResponse.data.ancestors || [],
           descendants: descendantsResponse.data.descendants || [],
         });
@@ -360,7 +362,7 @@ export function CharacterProfilePage() {
                     {displayRelationships.map((relationship) => (
                       <div key={relationship.id} className="p-4 bg-stone-50 rounded-lg">
                         <div className="flex flex-wrap items-center gap-3">
-                          <Badge variant="primary">{relationship.type.replace(/_/g, ' ')}</Badge>
+                          <Badge variant="primary">{formatRelationshipType(relationship.type)}</Badge>
                           <Link to={`/characters/${relationship.slug}`} className="font-medium text-stone-900 hover:text-primary-600">
                             {relationship.character}
                           </Link>
@@ -419,6 +421,11 @@ export function CharacterProfilePage() {
           <TabPanel value="genealogy">
             <Card className="mt-6">
               <CardContent className="space-y-6">
+                {genealogy?.sourceType && (
+                  <p className="text-sm text-stone-500">
+                    Showing verified relationships from {genealogy.sourceType.replace(/_/g, ' ')}.
+                  </p>
+                )}
                 {authorityRelationships.length > 0 && (
                   <section>
                     <h4 className="font-medium text-stone-900 mb-3">Heavenly authority and service</h4>
@@ -465,7 +472,7 @@ export function CharacterProfilePage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-stone-500">No biological genealogy is recorded.</p>
+                    <p className="text-sm text-stone-500">No verified ancestors are recorded in this source.</p>
                   )}
                 </section>
 

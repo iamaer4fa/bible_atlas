@@ -1,147 +1,108 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
+import { traverseRelationshipGraph } from '../lib/relationship-graph-traversal.js';
 
 const prisma = new PrismaClient();
 
-const graphQuerySchema = z.object({
+export const relationshipGraphQuerySchema = z.object({
   center: z.string().uuid(),
-  depth: z.coerce.number().int().positive().max(5).default(2),
-  types: z.string().optional(), // comma-separated relationship types
+  depth: z.coerce.number().int().positive().max(5).default(1),
+  types: z.string().optional(),
   limit: z.coerce.number().int().positive().max(500).default(200),
 });
 
+interface GraphNode {
+  id: string;
+  label: string;
+  type: string;
+  slug: string;
+  central?: boolean;
+}
+
+interface GraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  type: string;
+  direction: 'incoming' | 'outgoing';
+  evidence: { ref: string; text: string } | null;
+}
+
 export async function relationshipRoutes(fastify: FastifyInstance) {
-  // GET /api/relationships/graph
-  fastify.get('/relationships/graph', async (request) => {
-    const query = graphQuerySchema.parse(request.query);
-    
-    const centerChar = await prisma.biblicalCharacter.findUnique({
+  fastify.get('/relationships/graph', async (request, reply) => {
+    const parsedQuery = relationshipGraphQuerySchema.safeParse(request.query);
+    if (!parsedQuery.success) {
+      return reply.code(400).send({ error: 'Invalid relationship graph query', details: parsedQuery.error.flatten() });
+    }
+
+    const query = parsedQuery.data;
+    const centerCharacter = await prisma.biblicalCharacter.findUnique({
       where: { id: query.center },
       select: { id: true, canonicalName: true, slug: true, characterCategory: true },
     });
 
-    if (!centerChar) {
-      return { data: { nodes: [], edges: [] } };
+    if (!centerCharacter) {
+      return reply.code(404).send({ error: 'Character not found' });
     }
 
-    const typeFilter = query.types ? query.types.split(',') : null;
-
-    // BFS to find connected nodes up to depth
-    const visited = new Set<string>([query.center]);
-    const nodes = new Map<string, any>();
-    const edges: any[] = [];
-    
-    // Add center node
-    nodes.set(centerChar.id, {
-      id: centerChar.id,
-      label: centerChar.canonicalName,
-      type: centerChar.characterCategory,
-      slug: centerChar.slug,
-      central: true,
-    });
-
-    let currentLevel = [query.center];
-    
-    for (let d = 0; d < query.depth; d++) {
-      const nextLevel: string[] = [];
-      
-      const whereClause = typeFilter
-        ? { relationshipType: { in: typeFilter } }
-        : {};
-      
-      for (const nodeId of currentLevel) {
-        // Outgoing relationships
-        const outgoing = await prisma.characterRelationship.findMany({
-          where: {
-            sourceCharacterId: nodeId,
-            evidenceStatus: 'verified',
-            ...whereClause,
+    const relationshipTypes = query.types
+      ?.split(',')
+      .map((type) => type.trim())
+      .filter(Boolean);
+    const graph = await traverseRelationshipGraph(
+      centerCharacter,
+      query.depth,
+      query.limit,
+      async (nodeId) => prisma.characterRelationship.findMany({
+        where: {
+          reviewStatus: 'VERIFIED',
+          ...(relationshipTypes?.length ? { relationshipType: { in: relationshipTypes } } : {}),
+          OR: [{ sourceCharacterId: nodeId }, { targetCharacterId: nodeId }],
+        },
+        include: {
+          sourceCharacter: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
+          targetCharacter: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
+          evidences: {
+            where: { reviewStatus: 'approved' },
+            take: 1,
+            include: { verse: { include: { book: true } } },
           },
-          include: {
-            targetCharacter: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
-            evidences: { include: { verse: { include: { book: true } } }, take: 1 },
-          },
-          take: Math.ceil(query.limit / (d + 1)),
-        });
-
-        // Incoming relationships
-        const incoming = await prisma.characterRelationship.findMany({
-          where: {
-            targetCharacterId: nodeId,
-            evidenceStatus: 'verified',
-            ...whereClause,
-          },
-          include: {
-            sourceCharacter: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
-            evidences: { include: { verse: { include: { book: true } } }, take: 1 },
-          },
-          take: Math.ceil(query.limit / (d + 1)),
-        });
-
-        for (const rel of outgoing) {
-          const targetId = rel.targetCharacter.id;
-          edges.push({
-            id: rel.id,
-            source: nodeId,
-            target: targetId,
-            type: rel.relationshipType,
-            direction: 'outgoing',
-            evidence: rel.evidences[0]?.verse ? {
-              ref: `${rel.evidences[0].verse.book.name} ${rel.evidences[0].verse.chapterNumber}:${rel.evidences[0].verse.verseNumber}`,
-              text: rel.evidences[0].verse.text.substring(0, 200),
-            } : null,
-          });
-
-          if (!visited.has(targetId)) {
-            visited.add(targetId);
-            nodes.set(targetId, {
-              id: targetId,
-              label: rel.targetCharacter.canonicalName,
-              type: rel.targetCharacter.characterCategory,
-              slug: rel.targetCharacter.slug,
-            });
-            nextLevel.push(targetId);
-          }
-        }
-
-        for (const rel of incoming) {
-          const sourceId = rel.sourceCharacter.id;
-          edges.push({
-            id: rel.id,
-            source: sourceId,
-            target: nodeId,
-            type: rel.relationshipType,
-            direction: 'incoming',
-            evidence: rel.evidences[0]?.verse ? {
-              ref: `${rel.evidences[0].verse.book.name} ${rel.evidences[0].verse.chapterNumber}:${rel.evidences[0].verse.verseNumber}`,
-              text: rel.evidences[0].verse.text.substring(0, 200),
-            } : null,
-          });
-
-          if (!visited.has(sourceId)) {
-            visited.add(sourceId);
-            nodes.set(sourceId, {
-              id: sourceId,
-              label: rel.sourceCharacter.canonicalName,
-              type: rel.sourceCharacter.characterCategory,
-              slug: rel.sourceCharacter.slug,
-            });
-            nextLevel.push(sourceId);
-          }
-        }
-      }
-
-      currentLevel = nextLevel;
-      if (currentLevel.length === 0) break;
-    }
+        },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: query.limit,
+      }),
+      (character, central): GraphNode => ({
+        id: character.id,
+        label: character.canonicalName,
+        type: character.characterCategory,
+        slug: character.slug,
+        ...(central ? { central: true } : {}),
+      }),
+      (relationship, expandedCharacterId): GraphEdge => {
+        const sourceId = relationship.sourceCharacter.id;
+        const verse = relationship.evidences[0]?.verse;
+        return {
+          id: relationship.id,
+          source: sourceId,
+          target: relationship.targetCharacter.id,
+          type: relationship.relationshipType,
+          direction: sourceId === expandedCharacterId ? 'outgoing' : 'incoming',
+          evidence: verse
+            ? {
+                ref: `${verse.book.name} ${verse.chapterNumber}:${verse.verseNumber}`,
+                text: verse.text.slice(0, 200),
+              }
+            : null,
+        };
+      },
+    );
 
     return {
       data: {
-        center: centerChar,
-        nodes: Array.from(nodes.values()),
-        edges,
-        stats: { nodeCount: nodes.size, edgeCount: edges.length, maxDepth: query.depth },
+        center: centerCharacter,
+        ...graph,
+        stats: { nodeCount: graph.nodes.length, edgeCount: graph.edges.length, maxDepth: query.depth },
       },
     };
   });

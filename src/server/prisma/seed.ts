@@ -551,11 +551,17 @@ async function main() {
     { source: 'amram', target: 'jochebed', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: 'Exodus 6:20' },
     { source: 'amram', target: 'moses', type: 'parent', dir: 'unidirectional', desc: 'Father of Moses', ev: 'Exodus 6:20' },
     { source: 'amram', target: 'aaron', type: 'parent', dir: 'unidirectional', desc: 'Father of Aaron', ev: 'Exodus 6:20' },
-    { source: 'amram', target: 'miriam', type: 'parent', dir: 'unidirectional', desc: 'Father of Miriam', ev: 'Exodus 6:20' },
+    { source: 'amram', target: 'miriam', type: 'parent', dir: 'unidirectional', desc: 'Father of Miriam', ev: 'Numbers 26:59' },
+    { source: 'jochebed', target: 'moses', type: 'parent', dir: 'unidirectional', desc: 'Mother of Moses', ev: 'Exodus 6:20' },
     { source: 'jochebed', target: 'aaron', type: 'parent', dir: 'unidirectional', desc: 'Mother of Aaron', ev: 'Exodus 6:20' },
-    { source: 'jochebed', target: 'miriam', type: 'parent', dir: 'unidirectional', desc: 'Mother of Miriam', ev: 'Exodus 6:20' },
-    { source: 'aaron', target: 'miriam', type: 'sibling', dir: 'bidirectional', desc: 'Siblings', ev: 'Exodus 2' },
-    { source: 'aaron', target: 'moses', type: 'sibling', dir: 'bidirectional', desc: 'Siblings', ev: 'Exodus 2' },
+    { source: 'jochebed', target: 'miriam', type: 'parent', dir: 'unidirectional', desc: 'Mother of Miriam', ev: 'Numbers 26:59' },
+    { source: 'levi', target: 'jochebed', type: 'parent', dir: 'unidirectional', desc: 'Father of Jochebed', ev: 'Numbers 26:59' },
+    { source: 'aaron', target: 'miriam', type: 'sibling', dir: 'bidirectional', desc: 'Siblings', ev: 'Numbers 26:59' },
+    { source: 'aaron', target: 'moses', type: 'sibling', dir: 'bidirectional', desc: 'Siblings', ev: 'Numbers 26:59' },
+    { source: 'moses', target: 'miriam', type: 'sibling', dir: 'bidirectional', desc: 'Siblings', ev: 'Numbers 26:59' },
+    { source: 'moses', target: 'zipporah', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: 'Exodus 2:21' },
+    { source: 'moses', target: 'gershom', type: 'parent', dir: 'unidirectional', desc: 'Father of Gershom', ev: 'Exodus 2:22' },
+    { source: 'moses', target: 'eliezer-moses', type: 'parent', dir: 'unidirectional', desc: 'Father of Eliezer', ev: 'Exodus 18:4' },
 
     // Aaron's sons
     { source: 'aaron', target: 'nadab-aaron', type: 'parent', dir: 'unidirectional', desc: 'Father of Nadab (eldest son)', ev: 'Exodus 6:23' },
@@ -575,19 +581,20 @@ async function main() {
     { source: 'david', target: 'bathsheba', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: '2 Samuel 11:27' },
     { source: 'david', target: 'abigail', type: 'spouse', dir: 'bidirectional', desc: 'Wife after Nabal\'s death', ev: '1 Samuel 25:42' },
     { source: 'nabal', target: 'abigail', type: 'spouse', dir: 'bidirectional', desc: 'Husband and wife', ev: '1 Samuel 25:3' },
-    { source: 'david', target: 'chileab', type: 'child', dir: 'unidirectional', desc: 'Son of David and Abigail (also called Daniel)', ev: '1 Chronicles 3:1' },
-    { source: 'abigail', target: 'chileab', type: 'child', dir: 'unidirectional', desc: 'Mother of Chileab (Daniel)', ev: '1 Chronicles 3:1' },
-    { source: 'david', target: 'absalom', type: 'child', dir: 'unidirectional', desc: 'Son of David', ev: '2 Samuel 13–18' },
-    { source: 'david', target: 'amnon', type: 'child', dir: 'unidirectional', desc: 'Son of David', ev: '2 Samuel 13' },
-    { source: 'david', target: 'tamar', type: 'child', dir: 'unidirectional', desc: 'Daughter of David', ev: '2 Samuel 13' },
-    { source: 'david', target: 'solomon', type: 'child', dir: 'unidirectional', desc: 'Son of David', ev: '2 Samuel 12:24' },
-    { source: 'bathsheba', target: 'solomon', type: 'child', dir: 'unidirectional', desc: 'Mother of Solomon', ev: '2 Samuel 12:24' },
+    { source: 'david', target: 'chileab', type: 'parent', dir: 'unidirectional', desc: 'Father of Chileab (also called Daniel)', ev: '1 Chronicles 3:1' },
+    { source: 'abigail', target: 'chileab', type: 'parent', dir: 'unidirectional', desc: 'Mother of Chileab (also called Daniel)', ev: '1 Chronicles 3:1' },
+    { source: 'david', target: 'absalom', type: 'parent', dir: 'unidirectional', desc: 'Father of Absalom', ev: '1 Chronicles 3:2' },
+    { source: 'david', target: 'amnon', type: 'parent', dir: 'unidirectional', desc: 'Father of Amnon', ev: '1 Chronicles 3:1' },
+    { source: 'david', target: 'tamar-david', type: 'parent', dir: 'unidirectional', desc: 'Father of Tamar', ev: '2 Samuel 13:1' },
+    { source: 'david', target: 'solomon', type: 'parent', dir: 'unidirectional', desc: 'Father of Solomon', ev: '2 Samuel 12:24' },
+    { source: 'bathsheba', target: 'solomon', type: 'parent', dir: 'unidirectional', desc: 'Mother of Solomon', ev: '2 Samuel 12:24' },
 
     // Jesus' family
-    { source: 'god', target: 'jesus', type: 'parent', dir: 'unidirectional', desc: 'Father of Jesus', ev: 'Matthew 3:17' },
-    { source: 'jesus', target: 'god', type: 'child', dir: 'unidirectional', desc: 'Son of God', ev: 'John 3:16' },
+    { source: 'god', target: 'jesus', type: 'begotten_son', dir: 'unidirectional', desc: 'Begotten Son of God', ev: 'John 3:16' },
     { source: 'mary', target: 'jesus', type: 'mother', dir: 'unidirectional', desc: 'Mother of Jesus', ev: 'Matthew 1:18–25' },
     { source: 'joseph-nt', target: 'jesus', type: 'adoptive_father', dir: 'unidirectional', desc: 'Adoptive father of Jesus', ev: 'Matthew 1:18–25' },
+    { source: 'david', target: 'jesus', type: 'ancestor', dir: 'unidirectional', desc: 'Davidic ancestor of Jesus; not an immediate parent', ev: 'Matthew 1:1' },
+    { source: 'abraham', target: 'jesus', type: 'ancestor', dir: 'unidirectional', desc: 'Abrahamic ancestor of Jesus; not an immediate parent', ev: 'Matthew 1:1' },
 
     // Paul's companions
     { source: 'paul', target: 'barnabas', type: 'companion', dir: 'bidirectional', desc: 'Missionary partners', ev: 'Acts 11:25–30' },
@@ -603,8 +610,8 @@ async function main() {
     { source: 'james-zebedee', target: 'john', type: 'companion', dir: 'bidirectional', desc: 'Disciples together', ev: 'Matthew 26:37' },
 
     // Events relationships
-    { source: 'adam', target: 'god', type: 'creator', dir: 'unidirectional', desc: 'Creator of Adam', ev: 'Genesis 1:26–27; 2:7' },
-    { source: 'eve', target: 'god', type: 'created', dir: 'unidirectional', desc: 'Created by God', ev: 'Genesis 2:22' },
+    { source: 'god', target: 'adam', type: 'creator', dir: 'unidirectional', desc: 'Creator of Adam', ev: 'Genesis 1:26–27; 2:7' },
+    { source: 'god', target: 'eve', type: 'creator', dir: 'unidirectional', desc: 'Creator of Eve', ev: 'Genesis 2:22' },
     { source: 'noah', target: 'god', type: 'covenant_partner', dir: 'bidirectional', desc: 'Covenant with Noah', ev: 'Genesis 9:8–17' },
     { source: 'abraham', target: 'god', type: 'covenant_partner', dir: 'bidirectional', desc: 'Covenant with Abraham', ev: 'Genesis 12:1–3; 15; 17' },
   ];
@@ -640,6 +647,9 @@ async function main() {
         relationshipType: rel.type,
         relationshipDirection: rel.dir,
         evidenceStatus: 'verified',
+        reviewStatus: 'VERIFIED',
+        reviewedBy: 'curated-seed',
+        reviewNote: 'Hand-curated relationship with Scripture evidence recorded below.',
         description: rel.desc,
         confidence: 0.95,
       },
@@ -693,17 +703,17 @@ async function main() {
     { parent: 'lamech-gen5', child: 'noah', ref: 'Genesis 5:28', gen: 9 },
   ];
 
-  // Genesis 11 line (Post-Flood patriarchs)
-  const genesis11Line = [
-    { parent: 'noah', child: 'shem', ref: 'Genesis 11:10', gen: 1 },
-    { parent: 'shem', child: 'arphaxad', ref: 'Genesis 11:12', gen: 2 },
-    { parent: 'arphaxad', child: 'salah', ref: 'Genesis 11:13', gen: 3 },
+  // Genesis 10 connects Noah to Shem; Genesis 11 continues the post-Flood line.
+  const genesis11Line: { parent: string; child: string; source?: string; ref: string; gen: number }[] = [
+    { parent: 'noah', child: 'shem', source: 'genesis_10', ref: 'Genesis 10:1', gen: 1 },
+    { parent: 'shem', child: 'arphaxad', ref: 'Genesis 11:10', gen: 2 },
+    { parent: 'arphaxad', child: 'salah', ref: 'Genesis 11:12', gen: 3 },
     { parent: 'salah', child: 'eber', ref: 'Genesis 11:14', gen: 4 },
     { parent: 'eber', child: 'peleg', ref: 'Genesis 11:16', gen: 5 },
-    { parent: 'peleg', child: 'reu', ref: 'Genesis 11:17', gen: 6 },
-    { parent: 'reu', child: 'serug', ref: 'Genesis 11:18', gen: 7 },
-    { parent: 'serug', child: 'nahor', ref: 'Genesis 11:20', gen: 8 },
-    { parent: 'nahor', child: 'terah', ref: 'Genesis 11:23', gen: 9 },
+    { parent: 'peleg', child: 'reu', ref: 'Genesis 11:18', gen: 6 },
+    { parent: 'reu', child: 'serug', ref: 'Genesis 11:20', gen: 7 },
+    { parent: 'serug', child: 'nahor', ref: 'Genesis 11:22', gen: 8 },
+    { parent: 'nahor', child: 'terah', ref: 'Genesis 11:24', gen: 9 },
     { parent: 'terah', child: 'abraham', ref: 'Genesis 11:26', gen: 10 },
   ];
 
@@ -719,9 +729,21 @@ async function main() {
     { parent: 'amminadab', child: 'naashon', ref: 'Luke 3:33', gen: 8 },
     { parent: 'naashon', child: 'salmon', ref: 'Luke 3:32', gen: 9 },
     { parent: 'salmon', child: 'boaz', ref: 'Luke 3:32', gen: 10 },
-    { parent: 'boaz', child: 'odeed', ref: 'Luke 3:32', gen: 11 },
-    { parent: 'odeed', child: 'jesse', ref: 'Luke 3:32', gen: 12 },
+    { parent: 'boaz', child: 'obed', ref: 'Luke 3:32', gen: 11 },
+    { parent: 'obed', child: 'jesse', ref: 'Luke 3:32', gen: 12 },
     { parent: 'jesse', child: 'david', ref: 'Luke 3:32', gen: 13 },
+  ];
+
+  const mosesFamilyLine = [
+    { parent: 'levi', child: 'jochebed', source: 'numbers_26', ref: 'Numbers 26:59', gen: 1 },
+    { parent: 'amram', child: 'moses', source: 'exodus_6', spouse: 'jochebed', ref: 'Exodus 6:20', gen: 1 },
+    { parent: 'jochebed', child: 'moses', source: 'exodus_6', spouse: 'amram', ref: 'Exodus 6:20', gen: 1 },
+    { parent: 'amram', child: 'aaron', source: 'exodus_6', spouse: 'jochebed', ref: 'Exodus 6:20', gen: 1 },
+    { parent: 'jochebed', child: 'aaron', source: 'exodus_6', spouse: 'amram', ref: 'Exodus 6:20', gen: 1 },
+    { parent: 'amram', child: 'miriam', source: 'numbers_26', spouse: 'jochebed', ref: 'Numbers 26:59', gen: 1 },
+    { parent: 'jochebed', child: 'miriam', source: 'numbers_26', spouse: 'amram', ref: 'Numbers 26:59', gen: 1 },
+    { parent: 'moses', child: 'gershom', source: 'exodus_2', spouse: 'zipporah', ref: 'Exodus 2:22', gen: 1 },
+    { parent: 'moses', child: 'eliezer-moses', source: 'exodus_18', spouse: 'zipporah', ref: 'Exodus 18:4', gen: 1 },
   ];
 
   // Create Genesis 5 genealogy edges
@@ -749,6 +771,9 @@ async function main() {
         parentId: parent.id,
         childId: child.id,
         sourceType: 'genesis_5',
+        reviewStatus: 'VERIFIED',
+        reviewedBy: 'curated-seed',
+        reviewNote: 'Hand-curated genealogy edge with a direct Scripture citation.',
         verseId,
         generationNumber: edge.gen,
         confidence: 0.95,
@@ -761,6 +786,7 @@ async function main() {
   // Create Genesis 11 genealogy edges
   let genesis11Created = 0;
   for (const edge of genesis11Line) {
+    const sourceType = edge.source ?? 'genesis_11';
     const parent = charMap[edge.parent];
     const child = charMap[edge.child];
 
@@ -775,14 +801,17 @@ async function main() {
         parentId_childId_sourceType: {
           parentId: parent.id,
           childId: child.id,
-          sourceType: 'genesis_11',
+          sourceType,
         },
       },
       update: { verseId, generationNumber: edge.gen, notes: edge.ref },
       create: {
         parentId: parent.id,
         childId: child.id,
-        sourceType: 'genesis_11',
+        sourceType,
+        reviewStatus: 'VERIFIED',
+        reviewedBy: 'curated-seed',
+        reviewNote: 'Hand-curated genealogy edge with a direct Scripture citation.',
         verseId,
         generationNumber: edge.gen,
         confidence: 0.90,
@@ -817,6 +846,9 @@ async function main() {
         parentId: parent.id,
         childId: child.id,
         sourceType: 'luke_3',
+        reviewStatus: 'VERIFIED',
+        reviewedBy: 'curated-seed',
+        reviewNote: 'Hand-curated genealogy edge with a direct Scripture citation.',
         verseId,
         generationNumber: edge.gen,
         confidence: 0.90,
@@ -825,6 +857,48 @@ async function main() {
     luke3Created++;
   }
   console.log(`✅ Luke 3 genealogy edges created: ${luke3Created}`);
+
+  let mosesFamilyEdgesCreated = 0;
+  for (const edge of mosesFamilyLine) {
+    const parent = charMap[edge.parent];
+    const child = charMap[edge.child];
+    const spouse = edge.spouse ? charMap[edge.spouse] : undefined;
+
+    if (!parent || !child || (edge.spouse && !spouse)) {
+      throw new Error(`Missing character for Moses family genealogy edge ${edge.parent} -> ${edge.child}`);
+    }
+
+    const verseId = await findVerseId(edge.ref);
+    await prisma.genealogyEdge.upsert({
+      where: {
+        parentId_childId_sourceType: {
+          parentId: parent.id,
+          childId: child.id,
+          sourceType: edge.source,
+        },
+      },
+      update: {
+        spouseId: spouse?.id ?? null,
+        verseId,
+        generationNumber: edge.gen,
+        notes: edge.ref,
+      },
+      create: {
+        parentId: parent.id,
+        childId: child.id,
+        spouseId: spouse?.id,
+        sourceType: edge.source,
+        reviewStatus: 'VERIFIED',
+        reviewedBy: 'curated-seed',
+        reviewNote: 'Hand-curated genealogy edge with a direct Scripture citation.',
+        verseId,
+        generationNumber: edge.gen,
+        confidence: 0.95,
+      },
+    });
+    mosesFamilyEdgesCreated++;
+  }
+  console.log(`✅ Moses family genealogy edges created: ${mosesFamilyEdgesCreated}`);
 
   // -- 4. Create Events with ALL participating characters --
   const allEvents = [

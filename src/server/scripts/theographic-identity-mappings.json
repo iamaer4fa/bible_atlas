@@ -1,0 +1,97 @@
+[
+  {
+    "theographicId": "recDDzG65U8UNAY4h",
+    "bibleAtlasSlug": "jonah",
+    "reason": "Theographic personLookup jonah_1689 identifies the prophet Jonah; Jonas (jonas_1687) remains a distinct, unmapped person."
+  },
+  {
+    "theographicId": "recX9MMADoVI2CSP1",
+    "bibleAtlasSlug": "peter",
+    "reason": "Theographic personLookup peter_2745 identifies Simon Peter."
+  },
+  {
+    "theographicId": "reccZB8SVU5bEMcgo",
+    "bibleAtlasSlug": "god",
+    "reason": "Theographic god_1324 is the exact source identity referenced as Adam's father; imported assertions remain pending."
+  },
+  {
+    "theographicId": "recyYgUiSETdWFgEP",
+    "bibleAtlasSlug": "adam",
+    "reason": "Theographic adam_78 is the Adam record whose father field references god_1324."
+  },
+  {
+    "theographicId": "recjNRR60PAuFtjha",
+    "bibleAtlasSlug": "moses",
+    "reason": "Theographic moses_2108 lists the mapped Amram and Jochebed records as parents."
+  },
+  {
+    "theographicId": "recPXtuWYdjyghv7R",
+    "bibleAtlasSlug": "amram",
+    "reason": "Theographic amram_242 is the source parent of moses_2108."
+  },
+  {
+    "theographicId": "recxqmePpZGwvUF06",
+    "bibleAtlasSlug": "jochebed",
+    "reason": "Theographic jochebed_1645 is the source mother of moses_2108."
+  },
+  {
+    "theographicId": "recv0dAY2ULzJ687g",
+    "bibleAtlasSlug": "aaron",
+    "reason": "Theographic aaron_1 shares the exact Amram and Jochebed parent records listed for Moses."
+  },
+  {
+    "theographicId": "recvZksoA0NmFrYZ7",
+    "bibleAtlasSlug": "miriam",
+    "reason": "Theographic miriam_2087 shares the exact Amram and Jochebed parent records listed for Moses."
+  },
+  {
+    "theographicId": "recsI3r5rXZZGdGal",
+    "bibleAtlasSlug": "zipporah",
+    "reason": "Theographic zipporah_3095 is listed as the mother of both mapped sons of Moses."
+  },
+  {
+    "theographicId": "recUmtvv9Um4TlN2d",
+    "bibleAtlasSlug": "gershom",
+    "reason": "Theographic gershom_1302 is explicitly listed as a child of moses_2108."
+  },
+  {
+    "theographicId": "recDyf7d3iDiOGDgS",
+    "bibleAtlasSlug": "eliezer-moses",
+    "reason": "Theographic eliezer_1114 is explicitly listed as a child of moses_2108."
+  },
+  {
+    "theographicId": "recgkFqZovgbr3pAi",
+    "bibleAtlasSlug": "jesus",
+    "reason": "Theographic jesus_905 is the source record with the mapped Joseph and Mary as parents."
+  },
+  {
+    "theographicId": "recz2xTRGz9XZD6dT",
+    "bibleAtlasSlug": "joseph-nt",
+    "reason": "Theographic joseph_1715 is the Joseph source record listed as a parent of jesus_905."
+  },
+  {
+    "theographicId": "recnheSkryxih4g9J",
+    "bibleAtlasSlug": "mary",
+    "reason": "Theographic mary_1938 is the Mary source record listed as a parent of jesus_905."
+  },
+  {
+    "theographicId": "rec1ZMFtfbEvoGC73",
+    "bibleAtlasSlug": "david",
+    "reason": "Theographic david_994 is identified by its exact Jesse parent and Solomon child records."
+  },
+  {
+    "theographicId": "recD5yp1lrQTH1DZp",
+    "bibleAtlasSlug": "obed",
+    "reason": "Theographic obed_2228 is the exact Luke genealogy link from Boaz to Jesse."
+  },
+  {
+    "theographicId": "recWfXI5GaLhZTDeT",
+    "bibleAtlasSlug": "tamar-david",
+    "reason": "Theographic tamar_2822 is the Tamar record whose exact father field references david_994; Judah's Tamar remains separate."
+  },
+  {
+    "theographicId": "recyu5kO1cOOs8qIx",
+    "bibleAtlasSlug": "chileab",
+    "reason": "Theographic daniel_939 is David's son called Daniel in 1 Chronicles 3:1; Bible Atlas stores him as Chileab (Daniel), distinct from prophet Daniel."
+  }
+]

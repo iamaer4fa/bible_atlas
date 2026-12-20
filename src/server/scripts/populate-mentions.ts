@@ -2,10 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import {
   buildUniqueCharacterMatchers,
   extractBibleCitations,
-  findFamilyRelationships,
   findCharacterOccurrences,
-  findParentRelationships,
-  type CharacterOccurrence,
   type CharacterVerseSource,
 } from './character-evidence.js';
 
@@ -91,7 +88,6 @@ async function populateScriptureCharacterData() {
     throw new Error('No WEB verses were found; import the Bible before populating character evidence.');
   }
 
-  const characterById = new Map(characters.map((character) => [character.id, character]));
   const characterBySlug = new Map(characters.map((character) => [character.slug, character]));
   const matchers = buildUniqueCharacterMatchers(characters);
   const verseByReference = new Map(verses.map((verse) => [
@@ -105,14 +101,6 @@ async function populateScriptureCharacterData() {
     notes: string;
     participants: Map<string, string[]>;
   }>();
-  const parentEvidence = new Map<string, CharacterOccurrence>();
-  const familyEvidence = new Map<string, {
-    firstId: string;
-    secondId: string;
-    relationshipType: 'spouse' | 'sibling';
-    verse: CharacterVerseSource;
-  }>();
-
   for (const verse of verses) {
     const occurrences = findCharacterOccurrences(verse, matchers);
     if (occurrences.length === 0) continue;
@@ -135,69 +123,11 @@ async function populateScriptureCharacterData() {
     }
     scriptureAppearances.set(bookKey, passage);
 
-    for (const relation of findParentRelationships(verse.text, occurrences)) {
-      const childOccurrence = occurrences.find((item) => item.characterId === relation.childId);
-      if (childOccurrence) {
-        parentEvidence.set(
-          `${relation.parentId}|${relation.childId}`,
-          childOccurrence,
-        );
-      }
-    }
-    for (const relation of findFamilyRelationships(verse.text, occurrences)) {
-      familyEvidence.set(
-        `${relation.relationshipType}|${relation.firstId}|${relation.secondId}`,
-        { ...relation, verse },
-      );
-    }
   }
 
   await prisma.characterMention.updateMany({
     data: { reviewStatus: 'needs_review', mentionType: 'contextual_reference' },
   });
-
-  const ambiguousCharacter = characterBySlug.get('on');
-  if (ambiguousCharacter) {
-    await prisma.characterMention.deleteMany({
-      where: { characterId: ambiguousCharacter.id, extractionMethod: 'rule_based' },
-    });
-    await prisma.relationshipEvidence.deleteMany({
-      where: {
-        extractionMethod: 'rule_based',
-        relationship: {
-          is: {
-            OR: [
-              { sourceCharacterId: ambiguousCharacter.id },
-              { targetCharacterId: ambiguousCharacter.id },
-            ],
-          },
-        },
-      },
-    });
-    const unsupportedRelationships = await prisma.characterRelationship.findMany({
-      where: {
-        relationshipType: 'parent',
-        OR: [
-          { sourceCharacterId: ambiguousCharacter.id },
-          { targetCharacterId: ambiguousCharacter.id },
-        ],
-        evidences: { none: {} },
-      },
-      select: { id: true },
-    });
-    await prisma.characterRelationship.deleteMany({
-      where: { id: { in: unsupportedRelationships.map(({ id }) => id) } },
-    });
-    await prisma.genealogyEdge.deleteMany({
-      where: {
-        sourceType: 'web_explicit_parentage',
-        OR: [
-          { parentId: ambiguousCharacter.id },
-          { childId: ambiguousCharacter.id },
-        ],
-      },
-    });
-  }
 
   const existingByCharacterVerse = new Map<string, typeof existingMentions[number]>();
   for (const mention of existingMentions) {
@@ -436,146 +366,10 @@ async function populateScriptureCharacterData() {
     });
   });
 
-  const parentRelations = [...parentEvidence.entries()];
-  await runBatches(parentRelations, async ([key, occurrence]) => {
-    const [parentId, childId] = key.split('|');
-    const parent = characterById.get(parentId);
-    const child = characterById.get(childId);
-    if (!parent || !child) throw new Error(`Missing character for extracted genealogy edge ${key}`);
-    const verseRef = reference(occurrence.verse);
-    const supportingNote = `The WEB text explicitly describes ${child.canonicalName} as a child of ${parent.canonicalName}.`;
-
-    const relationship = await prisma.characterRelationship.upsert({
-      where: {
-        sourceCharacterId_targetCharacterId_relationshipType: {
-          sourceCharacterId: parentId,
-          targetCharacterId: childId,
-          relationshipType: 'parent',
-        },
-      },
-      update: {
-        evidenceStatus: 'verified',
-        description: `${parent.canonicalName} is identified as a parent of ${child.canonicalName}.`,
-      },
-      create: {
-        sourceCharacterId: parentId,
-        targetCharacterId: childId,
-        relationshipType: 'parent',
-        relationshipDirection: 'unidirectional',
-        evidenceStatus: 'verified',
-        description: `${parent.canonicalName} is identified as a parent of ${child.canonicalName}.`,
-        confidence: 0.95,
-      },
-    });
-
-    const existingEvidence = await prisma.relationshipEvidence.findFirst({
-      where: { relationshipId: relationship.id, verseId: occurrence.verse.id, supportingNote },
-      select: { id: true },
-    });
-    if (!existingEvidence) {
-      await prisma.relationshipEvidence.create({
-        data: {
-          relationshipId: relationship.id,
-          verseId: occurrence.verse.id,
-          evidenceType: 'explicit_statement',
-          supportingNote,
-          extractionMethod: 'rule_based',
-          reviewStatus: 'approved',
-        },
-      });
-    }
-
-    await prisma.genealogyEdge.upsert({
-      where: {
-        parentId_childId_sourceType: {
-          parentId,
-          childId,
-          sourceType: 'web_explicit_parentage',
-        },
-      },
-      update: { verseId: occurrence.verse.id, notes: verseRef },
-      create: {
-        parentId,
-        childId,
-        sourceType: 'web_explicit_parentage',
-        verseId: occurrence.verse.id,
-        confidence: 0.95,
-        notes: verseRef,
-      },
-    });
-  });
-
-  await prisma.relationshipEvidence.deleteMany({
-    where: {
-      extractionMethod: 'rule_based',
-      supportingNote: { startsWith: 'The WEB text explicitly identifies ' },
-      relationship: { is: { relationshipType: { in: ['spouse', 'sibling'] } } },
-    },
-  });
-  await prisma.characterRelationship.deleteMany({
-    where: {
-      relationshipType: { in: ['spouse', 'sibling'] },
-      description: { contains: ' are identified as ' },
-      evidences: { none: {} },
-    },
-  });
-
-  await runBatches([...familyEvidence.entries()], async ([key, evidence]) => {
-    const first = characterById.get(evidence.firstId);
-    const second = characterById.get(evidence.secondId);
-    if (!first || !second) throw new Error(`Missing character for extracted family relationship ${key}`);
-    const description = `${first.canonicalName} and ${second.canonicalName} are identified as ${evidence.relationshipType}s.`;
-    const supportingNote = `The WEB text explicitly identifies ${first.canonicalName} and ${second.canonicalName} as ${evidence.relationshipType}s.`;
-    const relationship = await prisma.characterRelationship.upsert({
-      where: {
-        sourceCharacterId_targetCharacterId_relationshipType: {
-          sourceCharacterId: first.id,
-          targetCharacterId: second.id,
-          relationshipType: evidence.relationshipType,
-        },
-      },
-      update: {
-        relationshipDirection: 'bidirectional',
-        evidenceStatus: 'verified',
-        description,
-      },
-      create: {
-        sourceCharacterId: first.id,
-        targetCharacterId: second.id,
-        relationshipType: evidence.relationshipType,
-        relationshipDirection: 'bidirectional',
-        evidenceStatus: 'verified',
-        description,
-        confidence: 0.95,
-      },
-    });
-
-    const existingEvidence = await prisma.relationshipEvidence.findFirst({
-      where: {
-        relationshipId: relationship.id,
-        verseId: evidence.verse.id,
-        supportingNote,
-      },
-      select: { id: true },
-    });
-    if (!existingEvidence) {
-      await prisma.relationshipEvidence.create({
-        data: {
-          relationshipId: relationship.id,
-          verseId: evidence.verse.id,
-          evidenceType: 'explicit_statement',
-          supportingNote,
-          extractionMethod: 'rule_based',
-          reviewStatus: 'approved',
-        },
-      });
-    }
-  });
-
   console.log(
     `✅ Scripture character data seeded: ${directMentions.size} explicit character/verse mentions, `
-    + `${scriptureAppearances.size} direct-mention books, ${profileSources.size} biography-source books, `
-    + `${parentEvidence.size} sourced parent relationships, ${familyEvidence.size} sourced spouse/sibling relationships.`,
+    + `${scriptureAppearances.size} direct-mention books, ${profileSources.size} biography-source books. `
+    + 'Relationship inference is disabled; source assertions require a separate review workflow.',
   );
 }
 

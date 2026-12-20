@@ -168,7 +168,10 @@ GET    /api/genealogy/path            # Get lineage path between two characters
 ### Relationship Graph (Cytoscape.js)
 - Nodes: Characters, Events, Locations
 - Edges: Relationships with types (family, encounter, authority, etc.)
-- Features: Zoom, pan, expand/collapse, filter by type, search
+- Features: Zoom, pan, depth expansion, filtering by type, rectangular or
+  circular nodes, and hierarchical, circle, or grid layouts
+- Node dimensions, label sizes, and layout spacing adapt to selected depth and
+  visible graph size while preserving a readable minimum font size
 - Responsive: Works on mobile with touch gestures
 
 ### Genealogy Tree (D3.js)

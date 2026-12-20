@@ -122,6 +122,7 @@ export interface CharacterRelationship {
   relationshipType: string;
   relationshipDirection: string;
   evidenceStatus: string;
+  reviewStatus: 'PENDING' | 'VERIFIED' | 'REJECTED' | 'DISPUTED';
   description: string | null;
   confidence: number;
   sourceCharacter: { id: string; canonicalName: string; slug: string; characterCategory: string };
@@ -136,6 +137,44 @@ export interface CharacterRelationship {
       book: { id: string; name: string; abbreviation: string | null };
     } | null;
   }[];
+}
+
+export interface RelationshipGraphData {
+  center: { id: string; canonicalName: string; slug: string; characterCategory: string };
+  nodes: { id: string; label: string; type: string; slug: string; central?: boolean }[];
+  edges: {
+    id: string;
+    source: string;
+    target: string;
+    type: string;
+    direction: 'incoming' | 'outgoing';
+    evidence: { ref: string; text: string } | null;
+  }[];
+  stats: { nodeCount: number; edgeCount: number; maxDepth: number };
+}
+
+export interface GenealogyTreeData {
+  root: { id: string; canonicalName: string; slug: string; characterCategory: string };
+  nodes: {
+    id: string;
+    name: string;
+    slug: string;
+    type: string;
+    generation: number;
+    root?: boolean;
+  }[];
+  edges: {
+    id: string;
+    source: string;
+    target: string;
+    type: 'parent' | 'child';
+    sourceType: string;
+    generation: number;
+    verseRef: string | null;
+    reviewStatus: 'PENDING' | 'VERIFIED' | 'REJECTED' | 'DISPUTED';
+    spouse: { id: string; name: string } | null;
+  }[];
+  stats: { nodeCount: number; edgeCount: number };
 }
 
 export interface BiblicalEvent {
@@ -153,6 +192,7 @@ export interface BiblicalEvent {
 
 export interface CharacterGenealogy {
   direction: 'ancestors' | 'descendants';
+  sourceType?: string | null;
   ancestors?: { id: string; name: string; slug: string; generation: number; verseRef: string | null }[];
   descendants?: { id: string; name: string; slug: string; generation: number; verseRef: string | null }[];
 }
@@ -240,4 +280,35 @@ export const bibleApi = {
   getCharacterEvents: (id: string) => fetchApi<{ data: BiblicalEvent[] }>(`/api/characters/${id}/events`),
   getCharacterGenealogy: (id: string, direction: 'ancestors' | 'descendants' = 'descendants') =>
     fetchApi<{ data: CharacterGenealogy }>(`/api/characters/${id}/genealogy?direction=${direction}`),
+  getRelationshipGraph: (params: { center: string; depth: number; types?: string[] }) => {
+    const search = new URLSearchParams({
+      center: params.center,
+      depth: params.depth.toString(),
+    });
+    if (params.types?.length) search.set('types', params.types.join(','));
+    return fetchApi<{ data: RelationshipGraphData }>(`/api/relationships/graph?${search.toString()}`);
+  },
+  getGenealogySources: (
+    characterId: string,
+    status: 'verified' | 'unverified' | 'rejected' | 'all' = 'verified',
+  ) =>
+    fetchApi<{ data: { sourceType: string; edgeCount: number }[] }>(
+      `/api/genealogy/sources?characterId=${encodeURIComponent(characterId)}&status=${status}`,
+    ),
+  getGenealogyTree: (params: {
+    root: string;
+    source?: string;
+    direction: 'ancestors' | 'descendants' | 'both';
+    depth: number;
+    status?: 'verified' | 'unverified' | 'rejected' | 'all';
+  }) => {
+    const search = new URLSearchParams({
+      root: params.root,
+      direction: params.direction,
+      depth: params.depth.toString(),
+      status: params.status ?? 'verified',
+    });
+    if (params.source) search.set('source', params.source);
+    return fetchApi<{ data: GenealogyTreeData }>(`/api/genealogy/tree?${search.toString()}`);
+  },
 };

@@ -55,6 +55,9 @@
 3. Open Relationship Map → Click Eve → View Eve profile → Return to Adam
 4. Search verse text "in the beginning" → See Genesis 1:1 → Open chapter
 5. Mobile: All above journeys on 375px viewport
+6. Open Peter's Relationship Map → Increase connection depth → Confirm nodes
+   remain distinct → Switch between rectangle and circle shapes and the
+   available layouts
 
 ### 4. Data Quality Tests
 

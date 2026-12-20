@@ -21,6 +21,7 @@ Where scripture is silent, ambiguous, or contradictory, the system displays "Not
 | Source Type | Biblical Reference | Coverage | Characteristics |
 |-------------|-------------------|----------|-----------------|
 | `genesis_5` | Genesis 5:1-32 | Adam → Noah (10 generations) | Antediluvian patriarchs, lifespans, "begat" formula |
+| `genesis_10` | Genesis 10:1 | Noah → Shem | Anchor into the post-Flood line |
 | `genesis_11` | Genesis 11:10-26 | Shem → Terah (9 generations) | Postdiluvian patriarchs, decreasing lifespans |
 | `genesis_25_ishmael` | Genesis 25:12-18 | Ishmael's 12 sons | Tribal founders |
 | `genesis_36` | Genesis 36 | Esau/Edomite chiefs | Tribal, not strictly linear |
@@ -30,17 +31,10 @@ Where scripture is silent, ambiguous, or contradictory, the system displays "Not
 | `ruth_4` | Ruth 4:18-22 | Perez → David (10 generations) | Messianic line, abbreviated |
 | `chronicles_1` | 1 Chronicles 1:1-54 | Adam → Edomite kings | Comprehensive, includes variants |
 | `chronicles_2_9` | 1 Chronicles 2-9 | All tribes + Davidic line | Most detailed OT genealogy |
-| `matthew_1` | Matthew 1:1-17 | Abraham → Jesus (42 generations) | Legal/royal line through Joseph, structured 3×14 |
-| `luke_3` | Luke 3:23-38 | Jesus → Adam (77 generations) | Biological/universal line through Mary, includes Cainan |
+| `matthew_1` | Matthew 1:1-17 | Abraham → Jesus | Structured list; interpretive claims about legal status are not inferred |
+| `luke_3` | Luke 3:23-38 | Jesus → Adam and God in the textual list | Source-specific names and variants are preserved without harmonization |
 
-### Source Type Enum (Database)
-```sql
-source_type VARCHAR(30) CHECK (source_type IN (
-  'genesis_5', 'genesis_11', 'genesis_25_ishmael', 'genesis_36',
-  'genesis_46', 'numbers_1', 'numbers_26', 'ruth_4',
-  'chronicles_1', 'chronicles_2_9', 'matthew_1', 'luke_3', 'other'
-))
-```
+`source_type` is stored as a string, not a database enum. Each imported or curated edge retains its source label; new source labels must be reviewed rather than silently harmonized.
 
 ## Relationship Rules
 
@@ -102,14 +96,14 @@ Adam (gen 0)
 
 ### 2. Cainan in Luke 3:36 (LXX) vs. Genesis 11 (MT)
 
-**Problem**: Luke includes Cainan between Arphaxad and Shelah; Hebrew Genesis 11 omits him.
+**Problem**: Luke includes Cainan between Arphaxad and Shelah; the Masoretic text of Genesis 11 does not.
 
 **Solution**:
 - `luke_3` source includes: Arphaxad → Cainan → Shelah
 - `genesis_11` source includes: Arphaxad → Shelah (direct)
 - Both preserved with their source types
-- UI shows "Luke 3 includes Cainan; Genesis 11 does not"
-- Confidence: luke_3 edge = 0.95, genesis_11 edge = 0.95
+- UI keeps the Luke 3 and Genesis 11 edges in their separately labeled sources.
+- Textual and interpretive questions remain notes for review; the importer does not harmonize the line.
 
 ### 3. Skipped Generations (Telescoping)
 
@@ -172,62 +166,28 @@ Adam (gen 0)
 
 ## Query and Traversal Rules
 
-### Ancestor Traversal (Upward)
+### Ancestor and Descendant Traversal
 
-```sql
--- Recursive CTE for ancestors
-WITH RECURSIVE ancestry AS (
-  SELECT child_id, parent_id, 1 as depth, source_type, verse_id
-  FROM genealogy_edge
-  WHERE child_id = :start_id
-  UNION ALL
-  SELECT ge.child_id, ge.parent_id, a.depth + 1, ge.source_type, ge.verse_id
-  FROM genealogy_edge ge
-  JOIN ancestry a ON ge.child_id = a.parent_id
-  WHERE a.depth < :max_depth
-    AND ge.source_type = a.source_type  -- Stay within same source
-)
-SELECT * FROM ancestry;
-```
+The genealogy API traverses parent-child edges with a visited-node set and an
+edge de-duplication set. The API defaults to verified edges, limits tree depth
+to 20 (default 10), and does not add spouses as independent genealogy nodes.
+The UI initially selects one source when available; users can explicitly select
+all sources, in which case every edge retains its own source label.
 
-**Rules:**
-- Traverse within single `source_type` by default
-- Option to show all sources with source labeling
-- Cycle detection: max depth 100, visited set tracking
-- Return path with all verse references
-
-### Descendant Traversal (Downward)
-
-```sql
--- Recursive CTE for descendants
-WITH RECURSIVE descendants AS (
-  SELECT parent_id, child_id, 1 as depth, source_type, verse_id, spouse_id
-  FROM genealogy_edge
-  WHERE parent_id = :start_id
-  UNION ALL
-  SELECT ge.parent_id, ge.child_id, d.depth + 1, ge.source_type, ge.verse_id, ge.spouse_id
-  FROM genealogy_edge ge
-  JOIN descendants d ON ge.parent_id = d.child_id
-  WHERE d.depth < :max_depth
-    AND ge.source_type = d.source_type
-)
-SELECT * FROM descendants;
-```
-
-**Rules:**
-- Same source-type constraint by default
-- Include spouse information for display
-- Limit default depth to 10 generations
-- Option to expand all sources
+`status=unverified` exposes pending and disputed edges, `status=rejected`
+exposes rejected edges, and `status=all` is an explicit inspection mode. These
+edges are labeled in the view and are not treated as established genealogy.
+Genealogy path searches are restricted to one source at a time; when no source
+is requested, candidate sources are searched separately rather than combined
+into a synthetic lineage.
 
 ### Lineage Path Between Two Characters
 
 **Algorithm:**
-1. Find common sources where both characters appear
-2. For each source, trace upward from both to common ancestor
-3. If found in same source: return combined path
-4. If only in different sources: return "No shared genealogical source"
-5. Never construct cross-source paths automatically
+1. Select one source or enumerate the sources attached to either endpoint.
+2. Search parent edges in that source with cycle protection.
+3. Return a path only when every edge belongs to that same source.
+4. Never construct cross-source paths automatically.
 
 **Example: Adam → Jesus**
 - `genesis_5` + `genesis_11` + `ruth_4` + `chronicles` → David
@@ -239,44 +199,23 @@ SELECT * FROM descendants;
 
 ### Genealogy Tree View
 
-**Node Display:**
-- Character name (canonical)
-- Generation number (relative to root)
-- Lifespan if known (from text)
-- Click → character profile
-
-**Edge Display:**
-- Solid line: Direct parent-child (high confidence)
-- Dashed line: Lower confidence / clan head listing
-- Label: Source type (e.g., "Gen 5", "Luke 3")
-- Hover: Verse reference popup
-
-**Spouse Display:**
-- Horizontal connection between spouses
-- Children branch from couple
-- Multiple spouses: separate branches
-
-**Source Toggle:**
-- Default: Single source (most complete for selected root)
-- Multi-source: Color-coded by source_type
-- Comparison mode: Side-by-side source views
+The current interface is a hierarchical, nested parent-child list rather than
+a force-directed network. It links each person to their profile and shows the
+source, review state, and available verse reference on each edge. A spouse is
+displayed only as optional edge metadata; no spouse relationship is inferred.
+The initial status is verified-only, with explicit controls for inspecting
+unverified or rejected records.
 
 ### Text Alternative (Accessibility)
 
 **Format:**
 ```
-Genealogy: Luke 3 (Jesus → Adam)
-Generation 0: Jesus
-Generation 1: Joseph (legal father)
-Generation 2: Heli
-Generation 3: Matthat
-...
-Generation 76: Adam
-Generation 77: God
+Genealogy: Luke 3 (source-specific line)
+Parent → child edges: [names and generation levels as recorded]
+Source references: [verse reference on each edge]
 
-Source: Luke 3:23-38
-Note: This genealogy traces through Mary's line (universal/biological).
-Matthew 1 provides a separate legal/royal line through Joseph.
+Note: Do not label this line as Mary's or as biological/legal unless a separate
+reviewed assertion and its evidence establish that interpretation.
 ```
 
 ### Missing/Unverified Lineage Display

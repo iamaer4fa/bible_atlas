@@ -20,6 +20,8 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
+    "reconcile:theographic": "tsx scripts/reconcile-theographic.ts",
+    "review:relationship": "tsx scripts/review-relationship.ts",
     "import:bible": "tsx scripts/import-bible.ts",
     "extract:entities": "tsx scripts/extract-entities.ts"
   },

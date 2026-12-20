@@ -85,6 +85,12 @@ cd "$PROJECT_DIR/src/server"
 DATABASE_URL="postgresql://bible_atlas:$PASSWORD@localhost:5433/bible_atlas?schema=public" \
   npx prisma db push
 
+# Apply the additive relationship review and provenance migration.
+DATABASE_URL="postgresql://bible_atlas:$PASSWORD@localhost:5433/bible_atlas?schema=public" \
+  npx prisma db execute \
+    --file ./prisma/migrations/20261220_070000_relationship_review_provenance/migration.sql \
+    --schema ./prisma/schema.prisma
+
 # -------------------------------------------
 # Step 5: Seed translation and book metadata required by the verse importer
 # -------------------------------------------
@@ -116,6 +122,10 @@ echo ""
 echo "▶️  Seeding character relationships, genealogy, events, and verse evidence..."
 DATABASE_URL="postgresql://bible_atlas:$PASSWORD@localhost:5433/bible_atlas?schema=public" \
   npx tsx prisma/seed.ts
+
+# Preserve Theographic parent assertions separately as pending review records.
+DATABASE_URL="postgresql://bible_atlas:$PASSWORD@localhost:5433/bible_atlas?schema=public" \
+  npx tsx scripts/reconcile-theographic.ts --apply
 
 # -------------------------------------------
 # Step 9: Populate explicit mentions, including Revelation's 144,000

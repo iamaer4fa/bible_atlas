@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
+import { GenealogyTraversalEdge, traverseGenealogyTree } from '../lib/genealogy-traversal.js';
 
 const prisma = new PrismaClient();
 
@@ -9,7 +10,8 @@ const treeQuerySchema = z.object({
   source: z.string().optional(),
   direction: z.enum(['ancestors', 'descendants', 'both']).default('descendants'),
   depth: z.coerce.number().int().positive().max(20).default(10),
-  includeSpouses: z.coerce.boolean().default(true),
+  status: z.enum(['verified', 'unverified', 'rejected', 'all']).default('verified'),
+  includeSpouses: z.coerce.boolean().default(false),
 });
 
 const pathQuerySchema = z.object({
@@ -20,25 +22,41 @@ const pathQuerySchema = z.object({
 
 const sourcesQuerySchema = z.object({
   characterId: z.string().uuid(),
+  status: z.enum(['verified', 'unverified', 'rejected', 'all']).default('verified'),
 });
+
+const reviewStatusByQuery = {
+  verified: 'VERIFIED',
+  rejected: 'REJECTED',
+} as const;
+
+function genealogyReviewFilter(status: 'verified' | 'unverified' | 'rejected' | 'all'): Prisma.GenealogyEdgeWhereInput {
+  if (status === 'all') return {};
+  if (status === 'unverified') return { reviewStatus: { in: ['PENDING', 'DISPUTED'] } };
+  return { reviewStatus: reviewStatusByQuery[status] };
+}
 
 export async function genealogyRoutes(fastify: FastifyInstance) {
   // GET /api/genealogy/sources
   fastify.get('/genealogy/sources', async (request) => {
-    const { characterId } = sourcesQuerySchema.parse(request.query);
+    const { characterId, status } = sourcesQuerySchema.parse(request.query);
+    const reviewFilter = genealogyReviewFilter(status);
 
     const sources = await prisma.genealogyEdge.findMany({
       where: {
+        ...reviewFilter,
         OR: [{ parentId: characterId }, { childId: characterId }],
       },
       select: { sourceType: true },
       distinct: ['sourceType'],
+      orderBy: { sourceType: 'asc' },
     });
 
     const sourceDetails = await Promise.all(
       sources.map(async (s) => {
         const count = await prisma.genealogyEdge.count({
           where: {
+            ...reviewFilter,
             sourceType: s.sourceType,
             OR: [{ parentId: characterId }, { childId: characterId }],
           },
@@ -63,36 +81,63 @@ export async function genealogyRoutes(fastify: FastifyInstance) {
       return { data: { nodes: [], edges: [] } };
     }
 
-    const sourceFilter = query.source ? { sourceType: query.source } : {};
-    const nodes = new Map<string, any>();
-    const edges: any[] = [];
-
-    // Add root
-    nodes.set(rootChar.id, {
-      id: rootChar.id,
-      name: rootChar.canonicalName,
-      slug: rootChar.slug,
-      type: rootChar.characterCategory,
-      generation: 0,
-      root: true,
+    const sourceFilter: Prisma.GenealogyEdgeWhereInput = {
+      ...genealogyReviewFilter(query.status),
+      ...(query.source ? { sourceType: query.source } : {}),
+    };
+    const sourceEdges = await prisma.genealogyEdge.findMany({
+      where: sourceFilter,
+      include: {
+        parent: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
+        child: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
+        verse: { include: { book: true } },
+        spouse: { select: { id: true, canonicalName: true, slug: true } },
+      },
+      orderBy: [{ sourceType: 'asc' }, { generationNumber: 'asc' }, { id: 'asc' }],
     });
-
-    if (query.direction === 'ancestors' || query.direction === 'both') {
-      // Get ancestors recursively
-      const ancestors = await getAncestorsRecursive(query.root, query.depth, sourceFilter, nodes, edges);
-    }
-
-    if (query.direction === 'descendants' || query.direction === 'both') {
-      // Get descendants recursively
-      const descendants = await getDescendantsRecursive(query.root, query.depth, sourceFilter, nodes, edges, query.includeSpouses);
-    }
+    const traversalEdges: GenealogyTraversalEdge[] = sourceEdges.map((edge) => ({
+      id: edge.id,
+      parentId: edge.parentId,
+      childId: edge.childId,
+      sourceType: edge.sourceType,
+      reviewStatus: edge.reviewStatus,
+      verseRef: edge.verse
+        ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}`
+        : null,
+      parent: {
+        id: edge.parent.id,
+        name: edge.parent.canonicalName,
+        slug: edge.parent.slug,
+        type: edge.parent.characterCategory,
+      },
+      child: {
+        id: edge.child.id,
+        name: edge.child.canonicalName,
+        slug: edge.child.slug,
+        type: edge.child.characterCategory,
+      },
+      spouse: edge.spouse
+        ? { id: edge.spouse.id, name: edge.spouse.canonicalName, slug: edge.spouse.slug }
+        : null,
+    }));
+    const tree = traverseGenealogyTree(
+      {
+        id: rootChar.id,
+        name: rootChar.canonicalName,
+        slug: rootChar.slug,
+        type: rootChar.characterCategory,
+      },
+      traversalEdges,
+      query.direction,
+      query.depth,
+      query.includeSpouses,
+    );
 
     return {
       data: {
         root: rootChar,
-        nodes: Array.from(nodes.values()),
-        edges,
-        stats: { nodeCount: nodes.size, edgeCount: edges.length },
+        ...tree,
+        stats: { nodeCount: tree.nodes.length, edgeCount: tree.edges.length },
       },
     };
   });
@@ -110,211 +155,88 @@ export async function genealogyRoutes(fastify: FastifyInstance) {
       return { data: { found: false, path: null, message: 'One or both characters not found' } };
     }
 
-    const sourceFilter = query.source ? { sourceType: query.source } : {};
+    const sources = query.source
+      ? [{ sourceType: query.source }]
+      : await prisma.genealogyEdge.findMany({
+          where: {
+            reviewStatus: 'VERIFIED',
+            OR: [
+              { parentId: query.from },
+              { childId: query.from },
+              { parentId: query.to },
+              { childId: query.to },
+            ],
+          },
+          select: { sourceType: true },
+          distinct: ['sourceType'],
+          orderBy: { sourceType: 'asc' },
+        });
 
-    // Try to find path from 'from' to 'to' (ancestors of 'from' that include 'to')
-    const path = await findLineagePath(query.from, query.to, sourceFilter);
+    for (const { sourceType } of sources) {
+      const sourceFilter: Prisma.GenealogyEdgeWhereInput = {
+        reviewStatus: 'VERIFIED',
+        sourceType,
+      };
+      const path = await findLineagePath(query.from, query.to, sourceFilter);
+      if (path) {
+        return { data: { found: true, path, direction: 'ancestors', sourceType } };
+      }
 
-    if (path) {
-      return { data: { found: true, path, direction: 'ancestors' } };
-    }
-
-    // Try descendants path (from 'to' ancestors to 'from')
-    const reversePath = await findLineagePath(query.to, query.from, sourceFilter);
-    if (reversePath) {
-      return { data: { found: true, path: reversePath, direction: 'descendants' } };
+      const reversePath = await findLineagePath(query.to, query.from, sourceFilter);
+      if (reversePath) {
+        return { data: { found: true, path: reversePath, direction: 'descendants', sourceType } };
+      }
     }
 
     return { data: { found: false, path: null, message: 'No genealogical connection found in the specified source' } };
   });
 }
 
-async function getAncestorsRecursive(
-  characterId: string,
-  maxDepth: number,
-  sourceFilter: any,
-  nodes: Map<string, any>,
-  edges: any[],
-  currentDepth = 1
-): Promise<void> {
-  if (currentDepth > maxDepth) return;
-
-  const parentEdges = await prisma.genealogyEdge.findMany({
-    where: {
-      childId: characterId,
-      ...sourceFilter,
-    },
-    include: {
-      parent: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
-      verse: { include: { book: true } },
-      spouse: { select: { id: true, canonicalName: true, slug: true } },
-    },
-  });
-
-  for (const edge of parentEdges) {
-    const parentId = edge.parent.id;
-    
-    edges.push({
-      id: edge.id,
-      source: parentId,
-      target: characterId,
-      type: 'parent',
-      sourceType: edge.sourceType,
-      generation: currentDepth,
-      verseRef: edge.verse ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}` : null,
-      spouse: edge.spouse ? { id: edge.spouse.id, name: edge.spouse.canonicalName } : null,
-    });
-
-    if (!nodes.has(parentId)) {
-      nodes.set(parentId, {
-        id: parentId,
-        name: edge.parent.canonicalName,
-        slug: edge.parent.slug,
-        type: edge.parent.characterCategory,
-        generation: -currentDepth,
-      });
-    }
-
-    await getAncestorsRecursive(parentId, maxDepth, sourceFilter, nodes, edges, currentDepth + 1);
-  }
-}
-
-async function getDescendantsRecursive(
-  characterId: string,
-  maxDepth: number,
-  sourceFilter: any,
-  nodes: Map<string, any>,
-  edges: any[],
-  includeSpouses: boolean,
-  currentDepth = 1
-): Promise<void> {
-  if (currentDepth > maxDepth) return;
-
-  const childEdges = await prisma.genealogyEdge.findMany({
-    where: {
-      parentId: characterId,
-      ...sourceFilter,
-    },
-    include: {
-      child: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
-      verse: { include: { book: true } },
-      spouse: { select: { id: true, canonicalName: true, slug: true } },
-    },
-  });
-
-  for (const edge of childEdges) {
-    const childId = edge.child.id;
-    
-    edges.push({
-      id: edge.id,
-      source: characterId,
-      target: childId,
-      type: 'child',
-      sourceType: edge.sourceType,
-      generation: currentDepth,
-      verseRef: edge.verse ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}` : null,
-      spouse: edge.spouse ? { id: edge.spouse.id, name: edge.spouse.canonicalName } : null,
-    });
-
-    if (!nodes.has(childId)) {
-      nodes.set(childId, {
-        id: childId,
-        name: edge.child.canonicalName,
-        slug: edge.child.slug,
-        type: edge.child.characterCategory,
-        generation: currentDepth,
-      });
-    }
-
-    if (includeSpouses && edge.spouse && !nodes.has(edge.spouse.id)) {
-      nodes.set(edge.spouse.id, {
-        id: edge.spouse.id,
-        name: edge.spouse.canonicalName,
-        slug: edge.spouse.slug,
-        type: 'spouse',
-        generation: currentDepth - 0.5, // Visual hint for spouse positioning
-      });
-    }
-
-    await getDescendantsRecursive(childId, maxDepth, sourceFilter, nodes, edges, includeSpouses, currentDepth + 1);
-  }
-}
-
 async function findLineagePath(
   fromId: string,
   toId: string,
-  sourceFilter: any
-): Promise<any[] | null> {
-  // Get all ancestors of 'from' up to reasonable depth
-  const ancestors = await getAllAncestors(fromId, sourceFilter, 100);
-  
-  // Check if 'to' is in the ancestor chain
-  const targetAncestor = ancestors.find(a => a.id === toId);
-  if (!targetAncestor) return null;
+  sourceFilter: Prisma.GenealogyEdgeWhereInput,
+): Promise<Array<{ generation: number; parent: { id: string; canonicalName: string; slug: string }; verseRef: string | null }> | null> {
+  const maximumDepth = 100;
+  const visited = new Set([fromId]);
 
-  // Reconstruct path from 'from' to 'to'
-  const path: any[] = [];
-  let currentId = fromId;
-  let currentDepth = 0;
+  async function traverse(
+    childId: string,
+    depth: number,
+    path: Array<{ generation: number; parent: { id: string; canonicalName: string; slug: string }; verseRef: string | null }>,
+  ): Promise<typeof path | null> {
+    if (childId === toId) return path;
+    if (depth >= maximumDepth) return null;
 
-  while (currentId !== toId && currentDepth < 100) {
-    const edge = await prisma.genealogyEdge.findFirst({
-      where: {
-        childId: currentId,
-        ...sourceFilter,
-      },
+    const parentEdges = await prisma.genealogyEdge.findMany({
+      where: { childId, ...sourceFilter },
       include: {
         parent: { select: { id: true, canonicalName: true, slug: true } },
         verse: { include: { book: true } },
       },
-      orderBy: { generationNumber: 'asc' },
+      orderBy: [{ generationNumber: 'asc' }, { id: 'asc' }],
     });
 
-    if (!edge) break;
+    for (const edge of parentEdges) {
+      if (visited.has(edge.parent.id)) continue;
+      visited.add(edge.parent.id);
+      const result = await traverse(edge.parent.id, depth + 1, [
+        ...path,
+        {
+          generation: depth + 1,
+          parent: edge.parent,
+          verseRef: edge.verse
+            ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}`
+            : null,
+        },
+      ]);
+      if (result) return result;
+      visited.delete(edge.parent.id);
+    }
 
-    path.push({
-      generation: currentDepth + 1,
-      parent: edge.parent,
-      verseRef: edge.verse ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}` : null,
-    });
-
-    currentId = edge.parent.id;
-    currentDepth++;
+    return null;
   }
 
-  return path.length > 0 ? path : null;
-}
-
-async function getAllAncestors(characterId: string, sourceFilter: any, maxDepth: number): Promise<any[]> {
-  const result: any[] = [];
-  let currentId = characterId;
-  let depth = 0;
-
-  while (depth < maxDepth) {
-    const edge = await prisma.genealogyEdge.findFirst({
-      where: {
-        childId: currentId,
-        ...sourceFilter,
-      },
-      include: {
-        parent: { select: { id: true, canonicalName: true, slug: true } },
-        verse: { include: { book: true } },
-      },
-    });
-
-    if (!edge) break;
-
-    result.push({
-      id: edge.parent.id,
-      name: edge.parent.canonicalName,
-      slug: edge.parent.slug,
-      depth: depth + 1,
-      verseRef: edge.verse ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}` : null,
-    });
-
-    currentId = edge.parent.id;
-    depth++;
-  }
-
-  return result;
+  const path = await traverse(fromId, 0, []);
+  return path?.length ? path : null;
 }

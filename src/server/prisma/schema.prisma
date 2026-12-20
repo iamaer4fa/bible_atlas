@@ -7,6 +7,15 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum RelationshipReviewStatus {
+  PENDING  @map("pending")
+  VERIFIED @map("verified")
+  REJECTED @map("rejected")
+  DISPUTED @map("disputed")
+
+  @@map("relationship_review_status")
+}
+
 model BibleTranslation {
   id                String              @id @default(uuid())
   name              String
@@ -68,31 +77,34 @@ model BibleVerse {
 }
 
 model BiblicalCharacter {
-  id                   String                  @id @default(uuid())
-  canonicalName        String                  @map("canonical_name")
-  slug                 String                  @unique
+  id                   String                             @id @default(uuid())
+  canonicalName        String                             @map("canonical_name")
+  slug                 String                             @unique
   description          String?
-  characterCategory    String                  @map("character_category")
+  characterCategory    String                             @map("character_category")
   biography            String?
-  dataStatus           String                  @default("draft") @map("data_status")
-  primaryTranslationId String?                 @map("primary_translation_id")
-  theographicId        String?                 @map("theographic_id") // Theographic Bible Metadata source ID
-  createdAt            DateTime                @default(now()) @map("created_at")
-  updatedAt            DateTime                @updatedAt @map("updated_at")
-  editedBy             String?                 @map("edited_by") // User/system who last edited
-  editDate             DateTime?               @map("edit_date") // Timestamp of last editorial change
-  editReason           String?                 @map("edit_reason") // Reason for editorial change
+  dataStatus           String                             @default("draft") @map("data_status")
+  primaryTranslationId String?                            @map("primary_translation_id")
+  theographicId        String?                            @map("theographic_id") // Theographic Bible Metadata source ID
+  createdAt            DateTime                           @default(now()) @map("created_at")
+  updatedAt            DateTime                           @updatedAt @map("updated_at")
+  editedBy             String?                            @map("edited_by") // User/system who last edited
+  editDate             DateTime?                          @map("edit_date") // Timestamp of last editorial change
+  editReason           String?                            @map("edit_reason") // Reason for editorial change
   aiContent            AIGeneratedContent[]
-  primaryTranslation   BibleTranslation?       @relation(fields: [primaryTranslationId], references: [id])
+  primaryTranslation   BibleTranslation?                  @relation(fields: [primaryTranslationId], references: [id])
   aliases              CharacterAlias[]
   mentions             CharacterMention[]
-  sourceRelationships  CharacterRelationship[] @relation("SourceCharacter")
-  targetRelationships  CharacterRelationship[] @relation("TargetCharacter")
+  sourceRelationships  CharacterRelationship[]            @relation("SourceCharacter")
+  targetRelationships  CharacterRelationship[]            @relation("TargetCharacter")
   eventParticipants    EventParticipant[]
-  genealogyChild       GenealogyEdge[]         @relation("GenealogyChild")
-  genealogyParent      GenealogyEdge[]         @relation("GenealogyParent")
-  genealogySpouse      GenealogyEdge[]         @relation("GenealogySpouse")
+  genealogyChild       GenealogyEdge[]                    @relation("GenealogyChild")
+  genealogyParent      GenealogyEdge[]                    @relation("GenealogyParent")
+  genealogySpouse      GenealogyEdge[]                    @relation("GenealogySpouse")
+  importedAsParent     TheographicRelationshipAssertion[] @relation("TheographicAssertionParent")
+  importedAsChild      TheographicRelationshipAssertion[] @relation("TheographicAssertionChild")
 
+  @@index([theographicId])
   @@index([canonicalName])
   @@index([characterCategory])
   @@index([dataStatus])
@@ -140,25 +152,31 @@ model CharacterMention {
 }
 
 model CharacterRelationship {
-  id                    String                 @id @default(uuid())
-  sourceCharacterId     String                 @map("source_character_id")
-  targetCharacterId     String                 @map("target_character_id")
-  relationshipType      String                 @map("relationship_type")
-  relationshipDirection String                 @default("unidirectional") @map("relationship_direction")
-  evidenceStatus        String                 @default("proposed") @map("evidence_status")
+  id                    String                       @id @default(uuid())
+  sourceCharacterId     String                       @map("source_character_id")
+  targetCharacterId     String                       @map("target_character_id")
+  relationshipType      String                       @map("relationship_type")
+  relationshipDirection String                       @default("unidirectional") @map("relationship_direction")
+  evidenceStatus        String                       @default("proposed") @map("evidence_status")
+  reviewStatus          RelationshipReviewStatus     @default(PENDING) @map("review_status")
+  reviewedBy            String?                      @map("reviewed_by")
+  reviewedAt            DateTime?                    @map("reviewed_at")
+  reviewNote            String?                      @map("review_note")
   description           String?
-  confidence            Decimal                @default(0.8) @db.Decimal(3, 2)
-  createdAt             DateTime               @default(now()) @map("created_at")
-  updatedAt             DateTime               @updatedAt @map("updated_at")
-  sourceCharacter       BiblicalCharacter      @relation("SourceCharacter", fields: [sourceCharacterId], references: [id], onDelete: Cascade)
-  targetCharacter       BiblicalCharacter      @relation("TargetCharacter", fields: [targetCharacterId], references: [id], onDelete: Cascade)
+  confidence            Decimal                      @default(0.8) @db.Decimal(3, 2)
+  createdAt             DateTime                     @default(now()) @map("created_at")
+  updatedAt             DateTime                     @updatedAt @map("updated_at")
+  sourceCharacter       BiblicalCharacter            @relation("SourceCharacter", fields: [sourceCharacterId], references: [id], onDelete: Cascade)
+  targetCharacter       BiblicalCharacter            @relation("TargetCharacter", fields: [targetCharacterId], references: [id], onDelete: Cascade)
   evidences             RelationshipEvidence[]
+  reviewHistory         RelationshipReviewDecision[]
 
   @@unique([sourceCharacterId, targetCharacterId, relationshipType])
   @@index([sourceCharacterId])
   @@index([targetCharacterId])
   @@index([relationshipType])
   @@index([evidenceStatus])
+  @@index([reviewStatus])
   @@map("character_relationship")
 }
 
@@ -182,20 +200,25 @@ model RelationshipEvidence {
 }
 
 model GenealogyEdge {
-  id               String             @id @default(uuid())
-  parentId         String             @map("parent_id")
-  childId          String             @map("child_id")
-  spouseId         String?            @map("spouse_id")
-  sourceType       String             @map("source_type")
-  verseId          String?            @map("verse_id")
-  generationNumber Int?               @map("generation_number")
-  confidence       Decimal            @default(0.9) @db.Decimal(3, 2)
+  id               String                       @id @default(uuid())
+  parentId         String                       @map("parent_id")
+  childId          String                       @map("child_id")
+  spouseId         String?                      @map("spouse_id")
+  sourceType       String                       @map("source_type")
+  reviewStatus     RelationshipReviewStatus     @default(PENDING) @map("review_status")
+  reviewedBy       String?                      @map("reviewed_by")
+  reviewedAt       DateTime?                    @map("reviewed_at")
+  reviewNote       String?                      @map("review_note")
+  verseId          String?                      @map("verse_id")
+  generationNumber Int?                         @map("generation_number")
+  confidence       Decimal                      @default(0.9) @db.Decimal(3, 2)
   notes            String?
-  createdAt        DateTime           @default(now()) @map("created_at")
-  child            BiblicalCharacter  @relation("GenealogyChild", fields: [childId], references: [id], onDelete: Cascade)
-  parent           BiblicalCharacter  @relation("GenealogyParent", fields: [parentId], references: [id], onDelete: Cascade)
-  spouse           BiblicalCharacter? @relation("GenealogySpouse", fields: [spouseId], references: [id])
-  verse            BibleVerse?        @relation("GenealogyVerses", fields: [verseId], references: [id])
+  createdAt        DateTime                     @default(now()) @map("created_at")
+  child            BiblicalCharacter            @relation("GenealogyChild", fields: [childId], references: [id], onDelete: Cascade)
+  parent           BiblicalCharacter            @relation("GenealogyParent", fields: [parentId], references: [id], onDelete: Cascade)
+  spouse           BiblicalCharacter?           @relation("GenealogySpouse", fields: [spouseId], references: [id])
+  verse            BibleVerse?                  @relation("GenealogyVerses", fields: [verseId], references: [id])
+  reviewHistory    RelationshipReviewDecision[]
 
   @@unique([parentId, childId, sourceType])
   @@index([parentId])
@@ -203,7 +226,75 @@ model GenealogyEdge {
   @@index([spouseId])
   @@index([sourceType])
   @@index([generationNumber])
+  @@index([reviewStatus])
   @@map("genealogy_edge")
+}
+
+model TheographicImport {
+  id                   String                             @id @default(uuid())
+  sourceName           String                             @map("source_name")
+  repositoryUrl        String                             @map("repository_url")
+  commitHash           String                             @map("commit_hash")
+  attribution          String
+  peopleCount          Int                                @map("people_count")
+  parentAssertionCount Int                                @map("parent_assertion_count")
+  report               Json
+  importedAt           DateTime                           @default(now()) @map("imported_at")
+  assertions           TheographicRelationshipAssertion[]
+
+  @@unique([sourceName, commitHash])
+  @@map("theographic_import")
+}
+
+model TheographicRelationshipAssertion {
+  id                       String                       @id @default(uuid())
+  importId                 String                       @map("import_id")
+  parentRecordId           String                       @map("parent_record_id")
+  childRecordId            String                       @map("child_record_id")
+  parentName               String                       @map("parent_name")
+  childName                String                       @map("child_name")
+  parentSlug               String?                      @map("parent_slug")
+  childSlug                String?                      @map("child_slug")
+  sourceFields             String[]                     @default([]) @map("source_fields")
+  associatedVerseRecordIds String[]                     @default([]) @map("associated_verse_record_ids")
+  rawAssertion             Json                         @map("raw_assertion")
+  parentCharacterId        String?                      @map("parent_character_id")
+  childCharacterId         String?                      @map("child_character_id")
+  reviewStatus             RelationshipReviewStatus     @default(PENDING) @map("review_status")
+  reviewedBy               String?                      @map("reviewed_by")
+  reviewedAt               DateTime?                    @map("reviewed_at")
+  reviewNote               String?                      @map("review_note")
+  createdAt                DateTime                     @default(now()) @map("created_at")
+  import                   TheographicImport            @relation(fields: [importId], references: [id], onDelete: Restrict)
+  parentCharacter          BiblicalCharacter?           @relation("TheographicAssertionParent", fields: [parentCharacterId], references: [id], onDelete: SetNull)
+  childCharacter           BiblicalCharacter?           @relation("TheographicAssertionChild", fields: [childCharacterId], references: [id], onDelete: SetNull)
+  reviewHistory            RelationshipReviewDecision[]
+
+  @@unique([importId, parentRecordId, childRecordId])
+  @@index([reviewStatus])
+  @@index([parentRecordId])
+  @@index([childRecordId])
+  @@index([parentCharacterId, childCharacterId])
+  @@map("theographic_relationship_assertion")
+}
+
+model RelationshipReviewDecision {
+  id                String                            @id @default(uuid())
+  relationshipId    String?                           @map("relationship_id")
+  genealogyEdgeId   String?                           @map("genealogy_edge_id")
+  sourceAssertionId String?                           @map("source_assertion_id")
+  status            RelationshipReviewStatus
+  reviewedBy        String                            @map("reviewed_by")
+  reason            String
+  reviewedAt        DateTime                          @default(now()) @map("reviewed_at")
+  relationship      CharacterRelationship?            @relation(fields: [relationshipId], references: [id], onDelete: Restrict)
+  genealogyEdge     GenealogyEdge?                    @relation(fields: [genealogyEdgeId], references: [id], onDelete: Restrict)
+  sourceAssertion   TheographicRelationshipAssertion? @relation(fields: [sourceAssertionId], references: [id], onDelete: Restrict)
+
+  @@index([relationshipId, reviewedAt])
+  @@index([genealogyEdgeId, reviewedAt])
+  @@index([sourceAssertionId, reviewedAt])
+  @@map("relationship_review_decision")
 }
 
 model BiblicalEvent {

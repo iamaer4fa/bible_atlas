@@ -20,6 +20,12 @@ const mentionsQuerySchema = z.object({
     limit: z.coerce.number().int().positive().max(1000).default(100),
     offset: z.coerce.number().int().nonnegative().default(0),
 });
+const relationshipReviewStatuses = {
+    pending: 'PENDING',
+    verified: 'VERIFIED',
+    rejected: 'REJECTED',
+    disputed: 'DISPUTED',
+};
 export async function characterRoutes(fastify) {
     // GET /api/characters
     fastify.get('/characters', async (request) => {
@@ -154,14 +160,21 @@ export async function characterRoutes(fastify) {
     // GET /api/characters/:id/relationships
     fastify.get('/characters/:id/relationships', async (request, reply) => {
         const { id } = request.params;
-        const { status = 'verified', type } = request.query;
+        const queryResult = z.object({
+            status: z.enum(['pending', 'verified', 'rejected', 'disputed']).default('verified'),
+            type: z.string().optional(),
+        }).safeParse(request.query);
+        if (!queryResult.success) {
+            return reply.code(400).send({ error: 'Invalid relationship query', details: queryResult.error.flatten() });
+        }
+        const { status, type } = queryResult.data;
         const character = await prisma.biblicalCharacter.findUnique({ where: { id } });
         if (!character) {
             return reply.code(404).send({ error: 'Character not found' });
         }
         const where = {
             OR: [{ sourceCharacterId: id }, { targetCharacterId: id }],
-            evidenceStatus: status,
+            reviewStatus: relationshipReviewStatuses[status],
         };
         if (type)
             where.relationshipType = type;
@@ -214,53 +227,65 @@ export async function characterRoutes(fastify) {
             return reply.code(404).send({ error: 'Character not found' });
         }
         const maxDepth = parseInt(depth, 10);
-        const sourceFilter = source ? { sourceType: source } : {};
+        const sourceTypes = source
+            ? [{ sourceType: source }]
+            : await prisma.genealogyEdge.findMany({
+                where: {
+                    reviewStatus: 'VERIFIED',
+                    OR: [{ parentId: id }, { childId: id }],
+                },
+                select: { sourceType: true },
+                distinct: ['sourceType'],
+                orderBy: { sourceType: 'asc' },
+            });
+        const selectedSource = sourceTypes[0]?.sourceType;
         if (direction === 'ancestors') {
-            // Use Prisma ORM recursive query instead of raw SQL
-            const ancestors = await getAncestorsRecursivePrisma(id, maxDepth, source);
-            return { data: { direction: 'ancestors', ancestors } };
+            const ancestors = selectedSource
+                ? await getAncestorsRecursivePrisma(id, maxDepth, selectedSource)
+                : [];
+            return { data: { direction: 'ancestors', sourceType: selectedSource ?? null, ancestors } };
         }
         else {
-            // Use Prisma ORM recursive query instead of raw SQL
-            const descendants = await getDescendantsRecursivePrisma(id, maxDepth, source);
-            return { data: { direction: 'descendants', descendants } };
+            const descendants = selectedSource
+                ? await getDescendantsRecursivePrisma(id, maxDepth, selectedSource)
+                : [];
+            return { data: { direction: 'descendants', sourceType: selectedSource ?? null, descendants } };
         }
     });
 }
 // Prisma ORM-based recursive queries for genealogy
 async function getAncestorsRecursivePrisma(characterId, maxDepth, source) {
     const result = [];
-    let currentId = characterId;
-    let depth = 0;
-    const visited = new Set();
-    while (depth < maxDepth) {
-        if (visited.has(currentId))
-            break;
-        visited.add(currentId);
-        const edge = await prisma.genealogyEdge.findFirst({
-            where: {
-                childId: currentId,
-                ...(source ? { sourceType: source } : {}),
-            },
+    const visitedNodes = new Set();
+    const visitedEdges = new Set();
+    async function traverse(currentId, depth) {
+        if (depth > maxDepth || visitedNodes.has(currentId))
+            return;
+        visitedNodes.add(currentId);
+        const parentEdges = await prisma.genealogyEdge.findMany({
+            where: { childId: currentId, reviewStatus: 'VERIFIED', sourceType: source },
             include: {
                 parent: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
                 verse: { include: { book: true } },
             },
-            orderBy: { generationNumber: 'asc' },
+            orderBy: [{ generationNumber: 'asc' }, { id: 'asc' }],
         });
-        if (!edge)
-            break;
-        result.push({
-            id: edge.parent.id,
-            name: edge.parent.canonicalName,
-            slug: edge.parent.slug,
-            type: edge.parent.characterCategory,
-            generation: -(depth + 1),
-            verseRef: edge.verse ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}` : null,
-        });
-        currentId = edge.parent.id;
-        depth++;
+        for (const edge of parentEdges) {
+            if (visitedEdges.has(edge.id))
+                continue;
+            visitedEdges.add(edge.id);
+            result.push({
+                id: edge.parent.id,
+                name: edge.parent.canonicalName,
+                slug: edge.parent.slug,
+                type: edge.parent.characterCategory,
+                generation: -depth,
+                verseRef: edge.verse ? `${edge.verse.book.name} ${edge.verse.chapterNumber}:${edge.verse.verseNumber}` : null,
+            });
+            await traverse(edge.parent.id, depth + 1);
+        }
     }
+    await traverse(characterId, 1);
     return result;
 }
 async function getDescendantsRecursivePrisma(characterId, maxDepth, source) {
@@ -275,7 +300,8 @@ async function getDescendantsRecursivePrisma(characterId, maxDepth, source) {
         const childEdges = await prisma.genealogyEdge.findMany({
             where: {
                 parentId: currentId,
-                ...(source ? { sourceType: source } : {}),
+                reviewStatus: 'VERIFIED',
+                sourceType: source,
             },
             include: {
                 child: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },

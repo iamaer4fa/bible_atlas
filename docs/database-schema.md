@@ -148,6 +148,10 @@ Relationships between characters.
 | relationship_type | VARCHAR(50) | NOT NULL | Type: parent, child, spouse, sibling, creator, created, friend, enemy, ruler, subject, encounter, companion, ancestor, descendant |
 | relationship_direction | VARCHAR(20) | NOT NULL | Direction: unidirectional, bidirectional |
 | evidence_status | VARCHAR(20) | NOT NULL, DEFAULT 'proposed' | Status: proposed, verified, disputed, rejected |
+| review_status | relationship_review_status | NOT NULL, DEFAULT 'pending' | Editorial state: pending, verified, disputed, rejected |
+| reviewed_by | TEXT | | Reviewer or migration provenance |
+| reviewed_at | TIMESTAMP(3) | | Review timestamp |
+| review_note | TEXT | | Reason for the current editorial state |
 | description | TEXT | | Human-readable description |
 | confidence | DECIMAL(3,2) | NOT NULL, DEFAULT 0.80 | Confidence score |
 | created_at | TIMESTAMPTZ | NOT NULL, DEFAULT now() | Record creation time |
@@ -156,7 +160,7 @@ Relationships between characters.
 **Indexes**: 
 - (source_character_id), (target_character_id)
 - Unique(source_character_id, target_character_id, relationship_type)
-- (relationship_type), (evidence_status)
+- (relationship_type), (evidence_status), (review_status)
 
 ### RelationshipEvidence
 Verse-level evidence supporting a relationship.
@@ -184,6 +188,10 @@ Explicit parent-child (and spouse) genealogical connections.
 | child_id | UUID | FK → BiblicalCharacter(id), NOT NULL, ON DELETE CASCADE | Child character |
 | spouse_id | UUID | FK → BiblicalCharacter(id), ON DELETE SET NULL | Other parent (if known) |
 | source_type | VARCHAR(30) | NOT NULL | Source: genesis_5, genesis_11, luke_3, chronicles_1, ruth_4, matthew_1, other |
+| review_status | relationship_review_status | NOT NULL, DEFAULT 'pending' | Editorial state |
+| reviewed_by | TEXT | | Reviewer or migration provenance |
+| reviewed_at | TIMESTAMP(3) | | Review timestamp |
+| review_note | TEXT | | Reason for the current editorial state |
 | verse_id | UUID | FK → BibleVerse(id), NOT NULL, ON DELETE CASCADE | Primary supporting verse |
 | generation_number | INTEGER | | Generation from source ancestor (e.g., Adam=0) |
 | confidence | DECIMAL(3,2) | NOT NULL, DEFAULT 0.90 | Confidence in this specific link |
@@ -193,7 +201,13 @@ Explicit parent-child (and spouse) genealogical connections.
 **Indexes**: 
 - (parent_id), (child_id), (spouse_id)
 - Unique(parent_id, child_id, source_type)
-- (source_type), (generation_number)
+- (source_type), (generation_number), (review_status)
+
+### TheographicImport and TheographicRelationshipAssertion
+Preserve each upstream Theographic snapshot and its parent assertions separately from reviewed Bible Atlas relationships. Imports are keyed by repository commit. Assertions retain exact source record IDs, original names/slugs, source fields, associated source verse IDs, raw assertion data, optional mapped character IDs, and review state. Identity reconciliation uses explicit source-ID mappings only; names and slugs are not automatic identity keys. New assertions remain pending and are never promoted to `CharacterRelationship` or `GenealogyEdge` automatically.
+
+### RelationshipReviewDecision
+Append-only decision history for review changes to a character relationship, genealogy edge, or imported Theographic assertion. Each decision records the new state, reviewer, reason, and timestamp. A database check constraint requires exactly one target per decision.
 
 ### BiblicalEvent
 Major biblical events.
@@ -297,7 +311,7 @@ GenealogyEdge is distinct from CharacterRelationship to maintain clear distincti
 Every relationship and genealogical link requires verse-level evidence stored in dedicated evidence tables.
 
 ### 5. Review Workflow
-All extracted data goes through review_status fields enabling human verification pipeline.
+Only explicitly reviewed relationships and genealogy edges are included in default graph/tree queries. Source assertions remain pending until an editor reviews them. Existing rows and evidence are retained when their review status changes.
 
 ### 6. AI Provenance
 Complete audit trail for AI-generated content with verse citations and model tracking.
