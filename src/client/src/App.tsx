@@ -15,6 +15,7 @@ const EventsPage = lazy(() => import('./pages/EventsPage').then(m => ({ default:
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const AuthPage = lazy(() => import('./pages/AuthPage').then(m => ({ default: m.AuthPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })));
+const StudyPage = lazy(() => import('./pages/StudyPage').then(m => ({ default: m.StudyPage })));
 
 function PageWrapper({ children }: { children: React.ReactNode }) {
   return (
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/genealogy/:slug" element={<PageWrapper><GenealogyPage /></PageWrapper>} />
         <Route path="/events" element={<PageWrapper><EventsPage /></PageWrapper>} />
         <Route path="/settings" element={<PageWrapper><SettingsPage /></PageWrapper>} />
+        <Route path="/study" element={<PageWrapper><StudyPage /></PageWrapper>} />
         <Route path="/auth" element={<PageWrapper><AuthPage /></PageWrapper>} />
         <Route path="/admin" element={<PageWrapper><AdminPage /></PageWrapper>} />
         <Route path="*" element={<Navigate to="/" replace />} />

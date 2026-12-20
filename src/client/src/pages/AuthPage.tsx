@@ -100,7 +100,7 @@ export function AuthPage() {
         <CardHeader>
           <CardTitle>{title}</CardTitle>
           <CardDescription>
-            Accounts are separate from public Bible Atlas content. Private study tools will be added in a later phase.
+            Sign in to keep your notes, highlights, bookmarks, and reading progress private to your account.
           </CardDescription>
         </CardHeader>
         <CardContent>

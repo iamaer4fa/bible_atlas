@@ -27,9 +27,11 @@ export function Layout({ children }: LayoutProps) {
     && 'role' in session.user
     && ['EDITOR', 'ADMIN'].includes(String(session.user.role)),
   );
-  const visibleNavigation = hasEditorialAccess
-    ? [...navigation, { name: 'Administration', href: '/admin' }]
-    : navigation;
+  const visibleNavigation = [
+    ...navigation,
+    ...(session ? [{ name: 'My Study', href: '/study' }] : []),
+    ...(hasEditorialAccess ? [{ name: 'Administration', href: '/admin' }] : []),
+  ];
 
   const handleSignOut = async () => {
     setAuthActionError('');

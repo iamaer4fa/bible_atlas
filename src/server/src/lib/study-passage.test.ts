@@ -82,6 +82,19 @@ describe('canonical passage resolution', () => {
     expect(resolvePassage(verifiedMapping, [competing]).status).toBe('AMBIGUOUS');
   });
 
+  it('ignores rejected and explicitly unmapped assertions while preserving unresolved results', () => {
+    const verifiedAndRejected = verse(1, 1);
+    verifiedAndRejected.alignments.push({
+      ...verse(1, 9).alignments[0],
+      status: 'REJECTED',
+    });
+    const onlyRejected = verse(1, 9);
+    onlyRejected.alignments[0].status = 'REJECTED';
+
+    expect(resolvePassage(verifiedMapping, [verifiedAndRejected]).status).toBe('RESOLVED');
+    expect(resolvePassage(verifiedMapping, [onlyRejected]).status).toBe('UNMAPPED');
+  });
+
   it('rejects inconsistent book, canon, or versification metadata', () => {
     expect(resolvePassage({
       ...verifiedMapping,

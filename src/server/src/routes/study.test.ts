@@ -43,4 +43,33 @@ describe('private study routes', () => {
     expect(response.headers['cache-control']).toBe('private, no-store');
     expect(response.json()).toEqual({ error: 'Authentication required' });
   });
+
+  it('protects mapping review and personal export endpoints from anonymous access', async () => {
+    const mappingResponse = await server.inject({
+      method: 'GET',
+      url: '/api/admin/passage-mappings',
+    });
+    const exportResponse = await server.inject({
+      method: 'GET',
+      url: '/api/study/export',
+    });
+
+    expect(mappingResponse.statusCode).toBe(401);
+    expect(mappingResponse.headers['cache-control']).toBe('private, no-store');
+    expect(exportResponse.statusCode).toBe(401);
+    expect(exportResponse.headers['cache-control']).toBe('private, no-store');
+    expect(exportResponse.headers.pragma).toBe('no-cache');
+  });
+
+  it('does not permit anonymous account deletion', async () => {
+    const response = await server.inject({
+      method: 'DELETE',
+      url: '/api/auth/account',
+      headers: { origin: 'http://localhost:4000', 'content-type': 'application/json' },
+      payload: { confirmation: 'DELETE MY ACCOUNT', password: 'not-a-real-password' },
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.headers['cache-control']).toBe('private, no-store');
+  });
 });

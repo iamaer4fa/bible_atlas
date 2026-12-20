@@ -1,15 +1,33 @@
-import { useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/ui/Select';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { Badge } from '../components/ui/Badge';
-import { bibleApi, BibleBook, ChapterData, BibleTranslation } from '../lib/api';
+import { Input } from '../components/ui/Input';
+import { authClient } from '../lib/auth-client';
+import {
+  bibleApi,
+  BibleBook,
+  ChapterData,
+  BibleTranslation,
+  StudyAnnotation,
+  studyApi,
+} from '../lib/api';
+
+const highlightClasses: Record<string, string> = {
+  yellow: 'bg-yellow-100',
+  green: 'bg-green-100',
+  blue: 'bg-blue-100',
+  pink: 'bg-pink-100',
+  purple: 'bg-purple-100',
+};
 
 export function BibleReadingPage() {
   const { translation, bookSlug, chapter } = useParams<{ translation: string; bookSlug: string; chapter?: string }>();
   const navigate = useNavigate();
+  const { data: session } = authClient.useSession();
   
   const [translations, setTranslations] = useState<BibleTranslation[]>([]);
   const [selectedTranslation, setSelectedTranslation] = useState(translation || 'WEB');
@@ -17,6 +35,15 @@ export function BibleReadingPage() {
   const [chapterData, setChapterData] = useState<ChapterData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [annotations, setAnnotations] = useState<StudyAnnotation[]>([]);
+  const [selectedRange, setSelectedRange] = useState<[number, number] | null>(null);
+  const [highlightColor, setHighlightColor] = useState('yellow');
+  const [noteComposerOpen, setNoteComposerOpen] = useState(false);
+  const [noteTitle, setNoteTitle] = useState('');
+  const [noteContent, setNoteContent] = useState('');
+  const [studyBusy, setStudyBusy] = useState(false);
+  const [studyError, setStudyError] = useState('');
+  const [studyNotice, setStudyNotice] = useState('');
 
   // Load translations on mount
   useEffect(() => {
@@ -83,6 +110,130 @@ export function BibleReadingPage() {
     loadChapter();
   }, [book, chapter, selectedTranslation]);
 
+  const refreshAnnotations = useCallback(async () => {
+    if (!session?.user || !book || !chapter) {
+      setAnnotations([]);
+      return;
+    }
+    const result = await studyApi.getAnnotations(book.id, Number(chapter));
+    setAnnotations(result.data);
+  }, [book, chapter, session?.user]);
+
+  useEffect(() => {
+    let active = true;
+    setSelectedRange(null);
+    setStudyError('');
+    setStudyNotice('');
+    if (!session?.user || !book || !chapter) {
+      setAnnotations([]);
+      return () => { active = false; };
+    }
+    studyApi.getAnnotations(book.id, Number(chapter))
+      .then((result) => { if (active) setAnnotations(result.data); })
+      .catch((cause: unknown) => {
+        if (active) setStudyError(cause instanceof Error ? cause.message : 'Could not load your annotations');
+      });
+    return () => { active = false; };
+  }, [book, chapter, session?.user]);
+
+  const selectVerse = (verseNumber: number) => {
+    setSelectedRange((current) => current
+      ? [Math.min(current[0], verseNumber), Math.max(current[1], verseNumber)]
+      : [verseNumber, verseNumber]);
+  };
+
+  const getSelectedVerseIds = () => {
+    if (!chapterData || !selectedRange) return null;
+    const selectedVerses = chapterData.verses.filter(
+      (verse) => verse.verseNumber >= selectedRange[0] && verse.verseNumber <= selectedRange[1],
+    );
+    if (selectedVerses.length === 0) return null;
+    return {
+      startVerseId: selectedVerses[0].id,
+      endVerseId: selectedVerses[selectedVerses.length - 1].id,
+    };
+  };
+
+  const saveHighlight = async () => {
+    const passage = getSelectedVerseIds();
+    if (!passage) return;
+    setStudyBusy(true);
+    setStudyError('');
+    setStudyNotice('');
+    try {
+      await studyApi.createHighlight(passage, highlightColor);
+      await refreshAnnotations();
+      setStudyNotice(`Passage highlighted ${highlightColor}.`);
+    } catch (cause) {
+      setStudyError(cause instanceof Error ? cause.message : 'Could not save highlight');
+    } finally {
+      setStudyBusy(false);
+    }
+  };
+
+  const saveBookmark = async () => {
+    const passage = getSelectedVerseIds();
+    if (!passage) return;
+    setStudyBusy(true);
+    setStudyError('');
+    setStudyNotice('');
+    try {
+      await studyApi.createBookmark(passage);
+      await refreshAnnotations();
+      setStudyNotice('Passage bookmarked.');
+    } catch (cause) {
+      setStudyError(cause instanceof Error ? cause.message : 'Could not save bookmark');
+    } finally {
+      setStudyBusy(false);
+    }
+  };
+
+  const saveNote = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const passage = getSelectedVerseIds();
+    if (!passage || !noteContent.trim()) return;
+    setStudyBusy(true);
+    setStudyError('');
+    setStudyNotice('');
+    try {
+      await studyApi.createNote({
+        title: noteTitle.trim() || null,
+        content: noteContent,
+        passages: [passage],
+      });
+      setNoteComposerOpen(false);
+      setNoteTitle('');
+      setNoteContent('');
+      await refreshAnnotations();
+      setStudyNotice('Private note saved.');
+    } catch (cause) {
+      setStudyError(cause instanceof Error ? cause.message : 'Could not save note');
+    } finally {
+      setStudyBusy(false);
+    }
+  };
+
+  const markChapterRead = async () => {
+    if (!book || !chapterData) return;
+    setStudyBusy(true);
+    setStudyError('');
+    setStudyNotice('');
+    try {
+      const lastVerse = chapterData.verses[chapterData.verses.length - 1];
+      await studyApi.saveProgress({
+        bibleBookId: book.id,
+        chapterNumber: chapterData.chapter,
+        lastReadVerseId: lastVerse?.id ?? null,
+        completed: true,
+      });
+      setStudyNotice(`${book.name} ${chapterData.chapter} marked as read.`);
+    } catch (cause) {
+      setStudyError(cause instanceof Error ? cause.message : 'Could not save reading progress');
+    } finally {
+      setStudyBusy(false);
+    }
+  };
+
   useEffect(() => {
     if (!chapterData || !window.location.hash) return;
     const verseElement = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
@@ -118,6 +269,23 @@ export function BibleReadingPage() {
 
   // Get list of chapter numbers
   const chapterNumbers = book ? Array.from({ length: book.chapterCount }, (_, i) => i + 1) : [];
+  const chapterNotes = [...new Map(
+    annotations.flatMap(({ passage, notes }) =>
+      notes.map((note) => [note.id, { ...note, referenceLabel: passage.referenceLabel }] as const),
+    ),
+  ).values()];
+  const highlightForVerse = (verseNumber: number) => [...annotations].reverse().find(
+    ({ passage, highlights }) =>
+      verseNumber >= passage.startVerseNumber &&
+      verseNumber <= passage.endVerseNumber &&
+      highlights.length > 0,
+  )?.highlights[0]?.color;
+  const verseHasBookmark = (verseNumber: number) => annotations.some(
+    ({ passage, bookmarks }) =>
+      verseNumber >= passage.startVerseNumber &&
+      verseNumber <= passage.endVerseNumber &&
+      bookmarks.length > 0,
+  );
 
   if (loading && !book) {
     return (
@@ -291,23 +459,161 @@ export function BibleReadingPage() {
           </CardHeader>
           
           <CardContent>
+            {session?.user ? (
+              <section className="mb-5 rounded-xl border border-primary-100 bg-primary-50/60 p-4" aria-label="Personal study actions">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-semibold text-stone-900">My Study</h3>
+                    <p className="text-sm text-stone-600">
+                      {selectedRange
+                        ? `${book.name} ${chapterData.chapter}:${selectedRange[0]}${selectedRange[1] > selectedRange[0] ? `–${selectedRange[1]}` : ''} selected`
+                        : 'Select a verse number to add a private note, highlight, or bookmark.'}
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={studyBusy}
+                    onClick={() => void markChapterRead()}
+                  >
+                    Mark chapter read
+                  </Button>
+                </div>
+
+                {studyError && <p role="alert" className="mt-3 text-sm text-red-700">{studyError}</p>}
+                {studyNotice && <p role="status" className="mt-3 text-sm text-green-800">{studyNotice}</p>}
+
+                {selectedRange && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <label className="sr-only" htmlFor="study-highlight-color">Highlight color</label>
+                    <select
+                      id="study-highlight-color"
+                      className="input w-auto"
+                      value={highlightColor}
+                      onChange={(event) => setHighlightColor(event.target.value)}
+                    >
+                      <option value="yellow">Yellow</option>
+                      <option value="green">Green</option>
+                      <option value="blue">Blue</option>
+                      <option value="pink">Pink</option>
+                      <option value="purple">Purple</option>
+                    </select>
+                    <Button size="sm" disabled={studyBusy} onClick={() => void saveHighlight()}>Highlight</Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={studyBusy}
+                      onClick={() => {
+                        setNoteTitle('');
+                        setNoteContent('');
+                        setNoteComposerOpen(true);
+                      }}
+                    >
+                      Add note
+                    </Button>
+                    <Button size="sm" variant="outline" disabled={studyBusy} onClick={() => void saveBookmark()}>Bookmark</Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={studyBusy}
+                      onClick={() => { setSelectedRange(null); setNoteComposerOpen(false); }}
+                    >
+                      Clear selection
+                    </Button>
+                  </div>
+                )}
+
+                {noteComposerOpen && selectedRange && (
+                  <form onSubmit={saveNote} className="mt-4 space-y-3 rounded-lg border border-stone-200 bg-white p-3">
+                    <Input
+                      label="Title (optional)"
+                      maxLength={200}
+                      value={noteTitle}
+                      onChange={(event) => setNoteTitle(event.target.value)}
+                    />
+                    <div>
+                      <label className="label" htmlFor="reader-note-content">Note</label>
+                      <textarea
+                        id="reader-note-content"
+                        className="input min-h-28 resize-y"
+                        required
+                        maxLength={50_000}
+                        value={noteContent}
+                        onChange={(event) => setNoteContent(event.target.value)}
+                      />
+                      <p className="mt-1 text-xs text-stone-500">Plain text is private to your account.</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button type="submit" size="sm" loading={studyBusy}>Save note</Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => setNoteComposerOpen(false)}>Cancel</Button>
+                    </div>
+                  </form>
+                )}
+              </section>
+            ) : (
+              <p className="mb-5 rounded-lg bg-stone-100 px-4 py-3 text-sm text-stone-600">
+                <Link to="/auth" className="font-medium text-primary-700 hover:underline">Sign in</Link> to keep private study notes and highlights.
+              </p>
+            )}
+
             <div className="max-w-none">
               {chapterData.verses.map((verse) => (
-                <div 
+                <div
                   key={verse.id} 
                   id={`verse-${verse.verseNumber}`}
-                  className="relative py-1.5 border-b border-stone-100 last:border-0 verse-line flex"
+                  className={`relative py-1.5 border-b border-stone-100 last:border-0 verse-line flex ${
+                    highlightClasses[highlightForVerse(verse.verseNumber) ?? ''] ?? ''
+                  } ${
+                    selectedRange &&
+                    verse.verseNumber >= selectedRange[0] &&
+                    verse.verseNumber <= selectedRange[1]
+                      ? 'ring-1 ring-primary-300'
+                      : ''
+                  }`}
                   data-verse-id={verse.id}
                 >
-                  <span className="w-8 shrink-0 text-right text-stone-400 font-serif text-sm pr-3 select-none leading-relaxed">
-                    {verse.verseNumber}
-                  </span>
+                  {session?.user ? (
+                    <button
+                      type="button"
+                      className="w-8 shrink-0 text-right text-stone-500 font-serif text-sm pr-3 select-none leading-relaxed hover:text-primary-700"
+                      aria-label={`Select verse ${verse.verseNumber}`}
+                      aria-pressed={Boolean(
+                        selectedRange &&
+                        verse.verseNumber >= selectedRange[0] &&
+                        verse.verseNumber <= selectedRange[1],
+                      )}
+                      onClick={() => selectVerse(verse.verseNumber)}
+                    >
+                      {verse.verseNumber}
+                    </button>
+                  ) : (
+                    <span className="w-8 shrink-0 text-right text-stone-400 font-serif text-sm pr-3 select-none leading-relaxed">
+                      {verse.verseNumber}
+                    </span>
+                  )}
                   <p className="flex-1 text-stone-800 leading-relaxed select-text min-w-0">
                     {verse.text}
                   </p>
+                  {verseHasBookmark(verse.verseNumber) && (
+                    <span className="ml-2 text-amber-600" aria-label="Bookmarked passage">★</span>
+                  )}
                 </div>
               ))}
             </div>
+
+            {chapterNotes.length > 0 && (
+              <section className="mt-6 space-y-3" aria-label="Notes for this chapter">
+                <h3 className="font-semibold text-stone-900">Your notes</h3>
+                {chapterNotes.map((note) => (
+                  <article key={note.id} className="rounded-lg border border-stone-200 bg-stone-50 p-4">
+                    <p className="text-xs font-medium text-primary-700">{note.referenceLabel}</p>
+                    {note.title && <h4 className="mt-1 font-semibold text-stone-900">{note.title}</h4>}
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-stone-700">{note.content}</p>
+                    <Link to="/study" className="mt-2 inline-block text-xs font-medium text-primary-700 hover:underline">Open My Study</Link>
+                  </article>
+                ))}
+              </section>
+            )}
             
             {/* Chapter actions */}
             <div className="mt-6 pt-4 border-t border-stone-200 flex flex-wrap gap-3">

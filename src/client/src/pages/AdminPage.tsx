@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { authClient } from '../lib/auth-client';
 import { fetchApi } from '../lib/api';
+import { PassageMappingReview } from './PassageMappingReview';
 
 type EntityType = 'character' | 'alias' | 'relationship' | 'genealogy' | 'event' | 'location' | 'eventParticipant' | 'eventLocation';
 type RevisionStatus = 'PENDING' | 'PUBLISHED' | 'REJECTED';
@@ -157,7 +158,7 @@ export function AdminPage() {
   const role = getRole(session?.user);
   const canEdit = role === 'EDITOR' || role === 'ADMIN';
   const isAdmin = role === 'ADMIN';
-  const [tab, setTab] = useState<'review' | 'content' | 'users'>('review');
+  const [tab, setTab] = useState<'review' | 'content' | 'mappings' | 'users'>('review');
   const [statusFilter, setStatusFilter] = useState<RevisionStatus>('PENDING');
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [selectedRevision, setSelectedRevision] = useState<Revision | null>(null);
@@ -455,13 +456,19 @@ export function AdminPage() {
       {notice && <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">{notice}</p>}
 
       <nav className="flex flex-wrap gap-2 border-b border-stone-200 pb-3" aria-label="Administration sections">
-        {(['review', 'content', ...(isAdmin ? ['users' as const] : [])] as const).map((value) => (
+        {(['review', 'content', 'mappings', ...(isAdmin ? ['users' as const] : [])] as const).map((value) => (
           <button
             key={value}
             className={`rounded-lg px-4 py-2 text-sm font-medium ${tab === value ? 'bg-primary-700 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200'}`}
             onClick={() => setTab(value)}
           >
-            {value === 'review' ? 'Revision history' : value === 'content' ? 'Manage content' : 'Users and roles'}
+            {value === 'review'
+              ? 'Revision history'
+              : value === 'content'
+                ? 'Manage content'
+                : value === 'mappings'
+                  ? 'Passage mappings'
+                  : 'Users and roles'}
           </button>
         ))}
       </nav>
@@ -766,6 +773,8 @@ export function AdminPage() {
           </table>
         </section>
       )}
+
+      {tab === 'mappings' && <PassageMappingReview />}
     </div>
   );
 }

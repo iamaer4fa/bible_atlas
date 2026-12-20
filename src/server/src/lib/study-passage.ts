@@ -115,16 +115,19 @@ export function resolvePassage(
       return unresolved('PENDING', mapping);
     }
 
-    if (verse.alignments.length !== 1) {
+    const activeAlignments = verse.alignments.filter(
+      (alignment) => alignment.status !== 'REJECTED' && alignment.status !== 'UNMAPPED',
+    );
+    if (activeAlignments.length === 0) {
+      return unresolved('UNMAPPED', mapping);
+    }
+    if (activeAlignments.length !== 1) {
       return unresolved('AMBIGUOUS', mapping);
     }
 
-    const [alignment] = verse.alignments;
+    const [alignment] = activeAlignments;
     if (alignment.status === 'DISPUTED') {
       return unresolved('AMBIGUOUS', mapping);
-    }
-    if (alignment.status === 'UNMAPPED' || alignment.status === 'REJECTED') {
-      return unresolved('UNMAPPED', mapping);
     }
     if (alignment.status !== 'VERIFIED') {
       return unresolved('PENDING', mapping);
