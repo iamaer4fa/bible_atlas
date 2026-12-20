@@ -112,7 +112,7 @@ The character-data seed also indexes unambiguous exact character-name occurrence
 - **PostgreSQL**: `bible_atlas` / (from .env)
 - **pgAdmin**: `admin@bibleatlas.local` / (from .env)
 
-For future runs, if you change the password in docker/.env, you'll need to run docker compose down -v and docker compose up -d to reinitialize the database with the new password.
+For local development, `docker compose down -v` removes the containers and database volumes, permanently clearing the local database. It does not need `BETTER_AUTH_SECRET`; the secret is required only when starting the API, and `setup.sh` generates one if missing. To reset and repopulate the database from the installation seeds, run `docker compose down -v` from `docker/`, then run `bash setup.sh [postgres_password]` from the repository root. Do not use `-v` if you need to keep the current database contents.
 
 ## Development
 

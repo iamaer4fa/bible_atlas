@@ -31,7 +31,9 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: 4001
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4000}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in docker/.env}
+      # Optional during Compose interpolation so teardown works before setup has generated this secret.
+      # The API itself refuses to start unless the secret is at least 32 characters.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:4001}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -69,7 +71,7 @@ services:
     container_name: bible-atlas-pgadmin
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@bibleatlas.local}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-}
       PGADMIN_CONFIG_SERVER_MODE: 'False'
     ports:
       - "5050:80"

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T00:32:27.943Z",
+  "generatedAt": "2026-12-20T05:16:43.421Z",
   "source": {
     "repository": "https://github.com/robertrouse/theographic-bible-metadata",
     "commit": "4886c5adb73e2237463cc35d3e97cb4a8614fabd",
@@ -110,7 +110,7 @@
   "bibleAtlas": {
     "characters": 324,
     "charactersWithResolvedTheographicIdentity": 19,
-    "parentRelationships": 427
+    "parentRelationships": 76
   },
   "theographic": {
     "parentAssertions": 1785,
@@ -119,14 +119,14 @@
     "assertionsWithBothMappedIdentities": 15,
     "partiallyMappedAssertions": 49,
     "assertionsWithNeitherIdentityMapped": 1721,
-    "assertionsMatchingExistingParentRelationships": 11,
+    "assertionsMatchingExistingParentRelationships": 10,
     "unresolvedAssertions": 1770
   },
   "comparison": {
-    "sharedParentRelationships": 11,
-    "comparableExistingParentRelationships": 21,
-    "existingParentRelationshipsWithoutMatchedSourceAssertion": 10,
-    "sourceAssertionsWithoutExistingParentRelationship": 4,
+    "sharedParentRelationships": 10,
+    "comparableExistingParentRelationships": 10,
+    "existingParentRelationshipsWithoutMatchedSourceAssertion": 0,
+    "sourceAssertionsWithoutExistingParentRelationship": 5,
     "note": "Comparison includes exact source-ID matches only; unmapped identities are excluded."
   },
   "unresolvedIdentityExamples": [
