@@ -96,12 +96,18 @@ export function BibleReadingPage() {
         setLoading(true);
         setError(null);
         
-        // Find book by slug (abbreviation)
+        // Find book by slug (abbreviation) or name — handles different
+        // abbreviation styles across translations (e.g. WEB 'Exod' vs ASV 'EXO')
         const books = await bibleApi.getBooks({ translation });
-        const foundBook = books.data.find(b => 
-          b.abbreviation?.toLowerCase() === bookSlug.toLowerCase() ||
-          b.name.toLowerCase().replace(/\s+/g, '-') === bookSlug.toLowerCase()
-        );
+        const normSlug = bookSlug.toLowerCase().replace(/[\s-]+/g, '');
+        const foundBook = books.data.find(b => {
+          const abbrMatch = b.abbreviation?.toLowerCase() === bookSlug.toLowerCase();
+          const nameSlug = b.name.toLowerCase().replace(/\s+/g, '-');
+          const nameMatch = nameSlug === bookSlug.toLowerCase();
+          const normName = b.name.toLowerCase().replace(/[\s-]+/g, '');
+          const prefixMatch = normName.startsWith(normSlug) || normSlug.startsWith(normName);
+          return abbrMatch || nameMatch || prefixMatch;
+        });
         
         if (!foundBook) {
           setError(`Book "${bookSlug}" not found in ${translation}`);

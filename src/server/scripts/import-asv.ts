@@ -8,7 +8,13 @@ const prisma = new PrismaClient();
 const ASV_DOWNLOAD_URL = 'https://ebible.org/Scriptures/eng-asv_usfx.zip';
 const DOWNLOAD_DIR = '/tmp/bible-atlas/downloads';
 const EXTRACT_DIR = path.join(DOWNLOAD_DIR, 'eng-asv_usfx');
-const USFX_FILE = path.join(EXTRACT_DIR, 'eng-asv_usfx.xml');
+// Local path where ASV USFX files are already extracted on this machine
+const LOCAL_ASV_USFX_FILE = '/home/allanregistos/apps/eng-asv_usfx/eng-asv_usfx.xml';
+const USFX_FILE = fs.existsSync(path.join(EXTRACT_DIR, 'eng-asv_usfx.xml'))
+  ? path.join(EXTRACT_DIR, 'eng-asv_usfx.xml')
+  : fs.existsSync(LOCAL_ASV_USFX_FILE)
+    ? LOCAL_ASV_USFX_FILE
+    : path.join(EXTRACT_DIR, 'eng-asv_usfx.xml');
 
 const PROTESTANT_ORDER = [
   'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA',
@@ -181,6 +187,9 @@ async function parseBook(bookId: string, xmlContent: string): Promise<{ number: 
 async function importBible() {
   console.log('📥 Starting Bible import...');
 
+  // Determine if we're using the local pre-extracted file
+  const usingLocalFile = USFX_FILE === LOCAL_ASV_USFX_FILE;
+
   // Ensure download directory exists
   if (!fs.existsSync(DOWNLOAD_DIR)) {
     fs.mkdirSync(DOWNLOAD_DIR, { recursive: true });
@@ -188,20 +197,24 @@ async function importBible() {
 
   const zipPath = path.join(DOWNLOAD_DIR, 'engasv_usfx.zip');
 
-  // Download if not exists
-  if (!fs.existsSync(zipPath)) {
-    console.log('Downloading Ameri (USFX)...');
+  // Download if not exists and not using local file
+  if (!usingLocalFile && !fs.existsSync(zipPath)) {
+    console.log('Downloading American Standard Version (USFX)...');
     await downloadFile(ASV_DOWNLOAD_URL, zipPath);
     console.log('✅ Download complete');
-  } else {
+  } else if (!usingLocalFile) {
     console.log('✅ Using cached download');
   }
 
-  // Extract
-  if (!fs.existsSync(EXTRACT_DIR)) {
+  // Extract if not exists and not using local file
+  if (!usingLocalFile && !fs.existsSync(EXTRACT_DIR)) {
     console.log('Extracting USFX files...');
     await extractZip(zipPath, EXTRACT_DIR);
     console.log('✅ Extraction complete');
+  } else if (!usingLocalFile) {
+    console.log('✅ Using extracted files');
+  } else {
+    console.log('✅ Using local ASV USFX files');
   }
 
   // Get or create translation
@@ -250,7 +263,8 @@ async function importBible() {
       continue;
     }
 
-    // Upsert book
+    // Upsert book - use correct canonical order from PROTESTANT_ORDER
+    const canonicalOrder = PROTESTANT_ORDER.indexOf(bookId) + 1;
     const book = await prisma.bibleBook.upsert({
       where: {
         translationId_name: {
@@ -260,10 +274,11 @@ async function importBible() {
       },
       update: {
         chapterCount: chapters.length,
+        canonicalOrder,
       },
       create: {
         translationId: translation.id,
-        canonicalOrder: 0,
+        canonicalOrder,
         name: BOOK_NAMES[bookId] || bookId,
         testament: getTestament(bookId),
         chapterCount: chapters.length,
