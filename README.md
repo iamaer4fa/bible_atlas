@@ -91,7 +91,7 @@ bible-visuals/
 bash setup.sh
 ```
 
-The setup script builds and starts the Docker services, installs dependencies, synchronizes the Prisma schema, imports the WEB Bible verses, seeds the character data, and verifies the API is ready. To choose a PostgreSQL password, pass it as the first argument:
+The setup script builds and starts the Docker services, installs dependencies, synchronizes the Prisma schema, imports the WEB Bible verses, seeds the character data, bootstraps the first administrator, and verifies the API is ready. The generated administrator login is displayed once during setup. To choose a PostgreSQL password, pass it as the first argument:
 ```bash
 bash setup.sh your_postgres_password
 ```

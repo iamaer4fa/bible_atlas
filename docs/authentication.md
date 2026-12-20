@@ -22,7 +22,15 @@ The browser and API should be deployed on the same site so the `SameSite=Lax` se
 
 New accounts always receive the `USER` role. The role and `isActive` fields cannot be set by sign-up requests, and the database restricts roles to `USER`, `EDITOR`, or `ADMIN`. `requireAuthenticatedUser()` is the backend authorization guard; every editorial endpoint uses an explicit role allowlist. Private-study routes must use the authenticated `request.authUser.id` as the owner filter—never a client-supplied owner ID—and must not grant administrators access to another user's study records.
 
-To bootstrap the first administrator, register and verify the intended account, then have a trusted database operator run the following with that exact email:
+For self-hosted installations, `bash setup.sh` creates the first administrator automatically if no active, verified administrator exists. By default the login is `admin@bibleatlas.local`; set `BOOTSTRAP_ADMIN_EMAIL` (and optionally `BOOTSTRAP_ADMIN_NAME`) before setup to use a different identity:
+
+```sh
+BOOTSTRAP_ADMIN_EMAIL=owner@example.com bash setup.sh
+```
+
+Setup generates a unique password, prints it once, and does not store it in `docker/.env`. The bootstrap account is marked verified so the machine owner can sign in without SMTP. On later setup runs, an existing active, verified administrator is left unchanged and its password is neither reset nor revealed. If the selected email already belongs to an account and there is no active, verified administrator, setup stops rather than silently promoting or replacing that account.
+
+For manual recovery or installations not initialized with `setup.sh`, a trusted database operator may promote an existing, verified, active USER account using its exact email:
 
 ```sql
 UPDATE auth_user

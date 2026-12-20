@@ -1,10 +1,18 @@
 # Getting started with a Bible Atlas account
 
-## There is no default account
+## First administrator account
 
-Bible Atlas does not create a default administrator, demo user, or shared password during setup. Choose your own password when creating an account; passwords must be at least 12 characters. New accounts start with the `USER` role.
+`bash setup.sh` creates the first administrator when no active, verified administrator exists. By default, the login email is `admin@bibleatlas.local`; setup generates a unique password and prints both credentials once. There is no shared or hard-coded password. Save the generated password in a password manager.
 
-To create the first administrator, register and verify an account, then have a trusted operator follow the bootstrap steps in [Authentication and administrator setup](./authentication.md#authorization). Do not share or hard-code an administrator password.
+Choose a different administrator email on first setup by running:
+
+```sh
+BOOTSTRAP_ADMIN_EMAIL=owner@example.com bash setup.sh
+```
+
+You can also set `BOOTSTRAP_ADMIN_NAME`. The bootstrap account is marked verified so the machine owner can sign in without configuring SMTP. If an active, verified administrator already exists, rerunning setup leaves it unchanged and does not display or reset its password. If the chosen email already belongs to an account and no active, verified administrator exists, setup stops rather than promote or overwrite that account.
+
+Other accounts are created through sign-up, receive the `USER` role, and need email verification.
 
 ## Email verification is required
 
@@ -16,7 +24,7 @@ After a successful sign-up, open the verification link from the email before sig
 
 The optional `mail` Compose profile runs Mailpit, a local email catcher. It does not send mail to real inboxes.
 
-1. Run `bash setup.sh [postgres_password]` from the repository root.
+1. Run `bash setup.sh [postgres_password]` from the repository root if you still need to complete initial setup.
 2. Add these settings to `docker/.env`:
 
    ```dotenv

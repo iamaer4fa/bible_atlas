@@ -144,11 +144,20 @@ DATABASE_URL="postgresql://bible_atlas:$PASSWORD@localhost:5433/bible_atlas?sche
   npx tsx scripts/populate-mentions.ts
 
 # -------------------------------------------
-# Step 10: Restart API to pick up new Prisma client and data
+# Step 10: Bootstrap the first administrator if needed
+# -------------------------------------------
+echo ""
+echo "▶️  Bootstrapping the first administrator..."
+DATABASE_URL="postgresql://bible_atlas:$PASSWORD@localhost:5433/bible_atlas?schema=public" \
+BOOTSTRAP_ADMIN_EMAIL="${BOOTSTRAP_ADMIN_EMAIL:-admin@bibleatlas.local}" \
+  npx tsx scripts/bootstrap-admin.ts
+
+# -------------------------------------------
+# Step 11: Restart API to pick up new Prisma client and data
 # -------------------------------------------
 echo ""
 echo "▶️  Restarting API to refresh Prisma client..."
-docker compose restart api
+(cd "$DOCKER_DIR" && docker compose restart api)
 
 echo "⏳  Waiting for API to be healthy..."
 for i in {1..30}; do
