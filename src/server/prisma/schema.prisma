@@ -8,19 +8,28 @@ datasource db {
 }
 
 model User {
-  id                 String                  @id
-  name               String
-  email              String                  @unique
-  emailVerified      Boolean                 @default(false) @map("email_verified")
-  image              String?
-  role               String                  @default("USER")
-  isActive           Boolean                 @default(true) @map("is_active")
-  createdAt          DateTime                @default(now()) @map("created_at")
-  updatedAt          DateTime                @updatedAt @map("updated_at")
-  sessions           Session[]
-  accounts           Account[]
-  editorialRevisions ContentRevision[]       @relation("EditorialRevisionActor")
-  editorialReviews   ContentReviewDecision[] @relation("EditorialReviewActor")
+  id                        String                  @id
+  name                      String
+  email                     String                  @unique
+  emailVerified             Boolean                 @default(false) @map("email_verified")
+  image                     String?
+  role                      String                  @default("USER")
+  isActive                  Boolean                 @default(true) @map("is_active")
+  createdAt                 DateTime                @default(now()) @map("created_at")
+  updatedAt                 DateTime                @updatedAt @map("updated_at")
+  sessions                  Session[]
+  accounts                  Account[]
+  editorialRevisions        ContentRevision[]       @relation("EditorialRevisionActor")
+  editorialReviews          ContentReviewDecision[] @relation("EditorialReviewActor")
+  studyPassages             StudyPassage[]
+  studyNotes                StudyNote[]
+  passageHighlights         PassageHighlight[]
+  passageBookmarks          PassageBookmark[]
+  studyNotebooks            StudyNotebook[]
+  studyTags                 StudyTag[]
+  readingProgress           ReadingProgress[]
+  passageBookMappingReviews BibleBookMapping[]      @relation("PassageBookMappingReviewer")
+  passageAlignmentReviews   BibleVerseAlignment[]   @relation("PassageAlignmentReviewer")
 
   @@map("auth_user")
 }
@@ -103,6 +112,33 @@ enum ContentRevisionOperation {
   @@map("content_revision_operation")
 }
 
+enum PassageMappingStatus {
+  PENDING  @map("pending")
+  VERIFIED @map("verified")
+  REJECTED @map("rejected")
+  DISPUTED @map("disputed")
+  UNMAPPED @map("unmapped")
+
+  @@map("passage_mapping_status")
+}
+
+enum PassageResolutionStatus {
+  RESOLVED  @map("resolved")
+  PENDING   @map("pending")
+  AMBIGUOUS @map("ambiguous")
+  UNMAPPED  @map("unmapped")
+
+  @@map("passage_resolution_status")
+}
+
+enum VerseAlignmentType {
+  EXACT    @map("exact")
+  COMBINED @map("combined")
+  PARTIAL  @map("partial")
+
+  @@map("verse_alignment_type")
+}
+
 enum ContentReviewDecisionType {
   APPROVE @map("approve")
   REJECT  @map("reject")
@@ -124,22 +160,27 @@ model BibleTranslation {
   books             BibleBook[]
   verses            BibleVerse[]
   primaryCharacters BiblicalCharacter[]
+  studyPassages     StudyPassage[]      @relation("PassageSourceTranslation")
+  readingProgress   ReadingProgress[]
 
   @@map("bible_translation")
 }
 
 model BibleBook {
-  id             String           @id @default(uuid())
-  translationId  String           @map("translation_id")
-  canonicalOrder Int              @map("canonical_order")
-  name           String
-  testament      String
-  chapterCount   Int              @map("chapter_count")
-  canonProfile   String           @default("protestant") @map("canon_profile")
-  abbreviation   String?
-  createdAt      DateTime         @default(now()) @map("created_at")
-  translation    BibleTranslation @relation(fields: [translationId], references: [id], onDelete: Cascade)
-  verses         BibleVerse[]
+  id              String            @id @default(uuid())
+  translationId   String            @map("translation_id")
+  canonicalOrder  Int               @map("canonical_order")
+  name            String
+  testament       String
+  chapterCount    Int               @map("chapter_count")
+  canonProfile    String            @default("protestant") @map("canon_profile")
+  abbreviation    String?
+  createdAt       DateTime          @default(now()) @map("created_at")
+  translation     BibleTranslation  @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  verses          BibleVerse[]
+  passageMapping  BibleBookMapping?
+  studyPassages   StudyPassage[]
+  readingProgress ReadingProgress[]
 
   @@unique([translationId, canonicalOrder])
   @@unique([translationId, name])
@@ -165,11 +206,291 @@ model BibleVerse {
   relationshipEvidences    RelationshipEvidence[]
   eventParticipantEvidence EventParticipant[]       @relation("EventParticipantEvidence")
   eventLocationEvidence    EventLocation[]          @relation("EventLocationEvidence")
+  passageAlignments        BibleVerseAlignment[]
+  studyPassagesAsStart     StudyPassage[]           @relation("PassageSourceStartVerse")
+  studyPassagesAsEnd       StudyPassage[]           @relation("PassageSourceEndVerse")
+  progressMarkers          ReadingProgress[]
 
   @@unique([translationId, bookId, chapterNumber, verseNumber])
   @@index([translationId, chapterNumber, verseNumber])
   @@index([bookId, chapterNumber])
   @@map("bible_verse")
+}
+
+model CanonProfile {
+  id                   String                @id
+  name                 String
+  description          String?
+  books                CanonProfileBook[]
+  versificationSchemes VersificationScheme[]
+  canonicalVerses      CanonicalVerse[]
+  bookMappings         BibleBookMapping[]
+  studyPassages        StudyPassage[]
+  readingProgress      ReadingProgress[]
+
+  @@map("canon_profile")
+}
+
+model CanonicalBook {
+  id              String             @id
+  name            String
+  profileBooks    CanonProfileBook[]
+  bookMappings    BibleBookMapping[]
+  canonicalVerses CanonicalVerse[]
+  studyPassages   StudyPassage[]
+  readingProgress ReadingProgress[]
+
+  @@map("canonical_book")
+}
+
+model CanonProfileBook {
+  canonProfileId  String        @map("canon_profile_id")
+  canonicalBookId String        @map("canonical_book_id")
+  canonicalOrder  Int           @map("canonical_order")
+  canonProfile    CanonProfile  @relation(fields: [canonProfileId], references: [id], onDelete: Cascade)
+  canonicalBook   CanonicalBook @relation(fields: [canonicalBookId], references: [id], onDelete: Restrict)
+
+  @@id([canonProfileId, canonicalBookId])
+  @@unique([canonProfileId, canonicalOrder])
+  @@map("canon_profile_book")
+}
+
+model VersificationScheme {
+  id              String             @id
+  canonProfileId  String             @map("canon_profile_id")
+  name            String
+  description     String?
+  canonProfile    CanonProfile       @relation(fields: [canonProfileId], references: [id], onDelete: Restrict)
+  bookMappings    BibleBookMapping[]
+  studyPassages   StudyPassage[]
+  readingProgress ReadingProgress[]
+
+  @@index([canonProfileId])
+  @@map("versification_scheme")
+}
+
+model BibleBookMapping {
+  id                    String               @id @default(uuid())
+  bibleBookId           String               @unique @map("bible_book_id")
+  canonProfileId        String               @map("canon_profile_id")
+  canonicalBookId       String               @map("canonical_book_id")
+  versificationSchemeId String               @map("versification_scheme_id")
+  status                PassageMappingStatus @default(PENDING)
+  source                String?
+  reviewNote            String?              @map("review_note")
+  reviewedBy            String?              @map("reviewed_by")
+  reviewedAt            DateTime?            @map("reviewed_at")
+  bibleBook             BibleBook            @relation(fields: [bibleBookId], references: [id], onDelete: Cascade)
+  canonProfile          CanonProfile         @relation(fields: [canonProfileId], references: [id], onDelete: Restrict)
+  canonicalBook         CanonicalBook        @relation(fields: [canonicalBookId], references: [id], onDelete: Restrict)
+  versificationScheme   VersificationScheme  @relation(fields: [versificationSchemeId], references: [id], onDelete: Restrict)
+  reviewer              User?                @relation("PassageBookMappingReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([canonProfileId, canonicalBookId])
+  @@index([status])
+  @@map("bible_book_mapping")
+}
+
+model CanonicalVerse {
+  id                   String                @id @default(uuid())
+  canonProfileId       String                @map("canon_profile_id")
+  canonicalBookId      String                @map("canonical_book_id")
+  chapterNumber        Int                   @map("chapter_number")
+  verseNumber          Int                   @map("verse_number")
+  canonProfile         CanonProfile          @relation(fields: [canonProfileId], references: [id], onDelete: Cascade)
+  canonicalBook        CanonicalBook         @relation(fields: [canonicalBookId], references: [id], onDelete: Restrict)
+  alignments           BibleVerseAlignment[]
+  studyPassagesAsStart StudyPassage[]        @relation("PassageCanonicalStartVerse")
+  studyPassagesAsEnd   StudyPassage[]        @relation("PassageCanonicalEndVerse")
+
+  @@unique([canonProfileId, canonicalBookId, chapterNumber, verseNumber])
+  @@index([canonicalBookId, chapterNumber, verseNumber])
+  @@map("canonical_verse")
+}
+
+model BibleVerseAlignment {
+  id               String               @id @default(uuid())
+  bibleVerseId     String               @map("bible_verse_id")
+  canonicalVerseId String               @map("canonical_verse_id")
+  status           PassageMappingStatus @default(PENDING)
+  alignmentType    VerseAlignmentType   @default(EXACT) @map("alignment_type")
+  source           String?
+  reviewNote       String?              @map("review_note")
+  reviewedBy       String?              @map("reviewed_by")
+  reviewedAt       DateTime?            @map("reviewed_at")
+  bibleVerse       BibleVerse           @relation(fields: [bibleVerseId], references: [id], onDelete: Cascade)
+  canonicalVerse   CanonicalVerse       @relation(fields: [canonicalVerseId], references: [id], onDelete: Cascade)
+  reviewer         User?                @relation("PassageAlignmentReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@unique([bibleVerseId, canonicalVerseId])
+  @@index([bibleVerseId, status])
+  @@index([canonicalVerseId, status])
+  @@map("bible_verse_alignment")
+}
+
+model StudyPassage {
+  id                    String                  @id @default(uuid())
+  userId                String                  @map("user_id")
+  canonProfileId        String?                 @map("canon_profile_id")
+  canonicalBookId       String?                 @map("canonical_book_id")
+  versificationSchemeId String?                 @map("versification_scheme_id")
+  canonicalStartVerseId String?                 @map("canonical_start_verse_id")
+  canonicalEndVerseId   String?                 @map("canonical_end_verse_id")
+  sourceTranslationId   String                  @map("source_translation_id")
+  sourceBibleBookId     String                  @map("source_bible_book_id")
+  sourceStartVerseId    String                  @map("source_start_verse_id")
+  sourceEndVerseId      String                  @map("source_end_verse_id")
+  chapterNumber         Int                     @map("chapter_number")
+  startVerseNumber      Int                     @map("start_verse_number")
+  endVerseNumber        Int                     @map("end_verse_number")
+  referenceLabel        String                  @map("reference_label")
+  resolutionStatus      PassageResolutionStatus @default(UNMAPPED) @map("resolution_status")
+  createdAt             DateTime                @default(now()) @map("created_at")
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  canonProfile          CanonProfile?           @relation(fields: [canonProfileId], references: [id], onDelete: Restrict)
+  canonicalBook         CanonicalBook?          @relation(fields: [canonicalBookId], references: [id], onDelete: Restrict)
+  versificationScheme   VersificationScheme?    @relation(fields: [versificationSchemeId], references: [id], onDelete: Restrict)
+  canonicalStartVerse   CanonicalVerse?         @relation("PassageCanonicalStartVerse", fields: [canonicalStartVerseId], references: [id], onDelete: Restrict)
+  canonicalEndVerse     CanonicalVerse?         @relation("PassageCanonicalEndVerse", fields: [canonicalEndVerseId], references: [id], onDelete: Restrict)
+  sourceTranslation     BibleTranslation        @relation("PassageSourceTranslation", fields: [sourceTranslationId], references: [id], onDelete: Restrict)
+  sourceBibleBook       BibleBook               @relation(fields: [sourceBibleBookId], references: [id], onDelete: Restrict)
+  sourceStartVerse      BibleVerse              @relation("PassageSourceStartVerse", fields: [sourceStartVerseId], references: [id], onDelete: Restrict)
+  sourceEndVerse        BibleVerse              @relation("PassageSourceEndVerse", fields: [sourceEndVerseId], references: [id], onDelete: Restrict)
+  notes                 StudyNotePassage[]
+  highlights            PassageHighlight[]
+  bookmarks             PassageBookmark[]
+
+  @@unique([id, userId])
+  @@unique([userId, sourceStartVerseId, sourceEndVerseId])
+  @@index([userId, sourceBibleBookId, chapterNumber])
+  @@index([canonProfileId, canonicalBookId, chapterNumber])
+  @@map("study_passage")
+}
+
+model StudyNote {
+  id         String             @id @default(uuid())
+  userId     String             @map("user_id")
+  notebookId String?            @map("notebook_id")
+  title      String?
+  content    String             @db.Text
+  createdAt  DateTime           @default(now()) @map("created_at")
+  updatedAt  DateTime           @updatedAt @map("updated_at")
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notebook   StudyNotebook?     @relation(fields: [notebookId, userId], references: [id, userId], onDelete: Cascade)
+  passages   StudyNotePassage[]
+  tags       StudyNoteTag[]
+
+  @@unique([id, userId])
+  @@index([userId, updatedAt])
+  @@index([notebookId, userId])
+  @@map("study_note")
+}
+
+model StudyNotePassage {
+  userId    String       @map("user_id")
+  noteId    String       @map("note_id")
+  passageId String       @map("passage_id")
+  note      StudyNote    @relation(fields: [noteId, userId], references: [id, userId], onDelete: Cascade)
+  passage   StudyPassage @relation(fields: [passageId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@id([noteId, passageId])
+  @@index([userId, passageId])
+  @@map("study_note_passage")
+}
+
+model PassageHighlight {
+  id        String       @id @default(uuid())
+  userId    String       @map("user_id")
+  passageId String       @map("passage_id")
+  color     String
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passage   StudyPassage @relation(fields: [passageId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@unique([userId, passageId])
+  @@index([userId, updatedAt])
+  @@map("passage_highlight")
+}
+
+model PassageBookmark {
+  id        String       @id @default(uuid())
+  userId    String       @map("user_id")
+  passageId String       @map("passage_id")
+  label     String?
+  createdAt DateTime     @default(now()) @map("created_at")
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passage   StudyPassage @relation(fields: [passageId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@unique([userId, passageId])
+  @@index([userId, createdAt])
+  @@map("passage_bookmark")
+}
+
+model StudyNotebook {
+  id        String      @id @default(uuid())
+  userId    String      @map("user_id")
+  name      String
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notes     StudyNote[]
+
+  @@unique([id, userId])
+  @@unique([userId, name])
+  @@index([userId, updatedAt])
+  @@map("study_notebook")
+}
+
+model StudyTag {
+  id        String         @id @default(uuid())
+  userId    String         @map("user_id")
+  name      String
+  createdAt DateTime       @default(now()) @map("created_at")
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notes     StudyNoteTag[]
+
+  @@unique([id, userId])
+  @@unique([userId, name])
+  @@map("study_tag")
+}
+
+model StudyNoteTag {
+  userId String    @map("user_id")
+  noteId String    @map("note_id")
+  tagId  String    @map("tag_id")
+  note   StudyNote @relation(fields: [noteId, userId], references: [id, userId], onDelete: Cascade)
+  tag    StudyTag  @relation(fields: [tagId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@id([noteId, tagId])
+  @@index([userId, tagId])
+  @@map("study_note_tag")
+}
+
+model ReadingProgress {
+  id                    String               @id @default(uuid())
+  userId                String               @map("user_id")
+  sourceTranslationId   String               @map("source_translation_id")
+  sourceBibleBookId     String               @map("source_bible_book_id")
+  lastReadVerseId       String?              @map("last_read_verse_id")
+  canonProfileId        String?              @map("canon_profile_id")
+  canonicalBookId       String?              @map("canonical_book_id")
+  versificationSchemeId String?              @map("versification_scheme_id")
+  chapterNumber         Int                  @map("chapter_number")
+  lastVerseNumber       Int?                 @map("last_verse_number")
+  completedAt           DateTime?            @map("completed_at")
+  updatedAt             DateTime             @updatedAt @map("updated_at")
+  user                  User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceTranslation     BibleTranslation     @relation(fields: [sourceTranslationId], references: [id], onDelete: Restrict)
+  sourceBibleBook       BibleBook            @relation(fields: [sourceBibleBookId], references: [id], onDelete: Restrict)
+  lastReadVerse         BibleVerse?          @relation(fields: [lastReadVerseId], references: [id], onDelete: SetNull)
+  canonProfile          CanonProfile?        @relation(fields: [canonProfileId], references: [id], onDelete: Restrict)
+  canonicalBook         CanonicalBook?       @relation(fields: [canonicalBookId], references: [id], onDelete: Restrict)
+  versificationScheme   VersificationScheme? @relation(fields: [versificationSchemeId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, sourceBibleBookId])
+  @@index([userId, updatedAt])
+  @@map("reading_progress")
 }
 
 model BiblicalCharacter {
