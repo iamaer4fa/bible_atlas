@@ -31,7 +31,7 @@ export function BibleReadingPage() {
   const { data: session } = authClient.useSession();
   
   const [translations, setTranslations] = useState<BibleTranslation[]>([]);
-  const [selectedTranslation, setSelectedTranslation] = useState(translation || 'WEB');
+  const [selectedTranslation, setSelectedTranslation] = useState(translation || '');
   const [book, setBook] = useState<BibleBook | null>(null);
   const [chapterData, setChapterData] = useState<ChapterData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -54,12 +54,38 @@ export function BibleReadingPage() {
   const popupHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const popupId = useId();
 
-  // Load translations on mount
+  // Load translations on mount, then set default:
+  // - Logged in: user's preferred translation
+  // - Public: URL param or first translation sorted ascending by name
   useEffect(() => {
     bibleApi.getTranslations()
-      .then(res => setTranslations(res.data))
+      .then(res => {
+        setTranslations(res.data);
+        if (!selectedTranslation && res.data.length > 0) {
+          setSelectedTranslation(res.data[0].abbreviation);
+        }
+      })
       .catch(() => {});
   }, []);
+
+  // Load user preferences when session is available
+  useEffect(() => {
+    if (!session?.user) return;
+
+    fetch(`${(import.meta as any).env?.VITE_API_URL || ''}/api/user/preferences`, {
+      credentials: 'include',
+    })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data?.data?.preferredTranslationId) {
+          const translation = translations.find(t => t.id === data.data.preferredTranslationId);
+          if (translation) {
+            setSelectedTranslation(translation.abbreviation);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [session?.user, translations]);
 
   // Load book info when translation or bookSlug changes
   useEffect(() => {

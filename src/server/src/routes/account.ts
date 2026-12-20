@@ -10,6 +10,10 @@ const deleteAccountSchema = z.object({
   password: z.string().min(1).max(128),
 }).strict();
 
+const updatePreferenceSchema = z.object({
+  preferredTranslationId: z.string().uuid().optional(),
+}).strict();
+
 const passageExportSelect = {
   id: true,
   referenceLabel: true,
@@ -138,6 +142,61 @@ export async function accountRoutes(fastify: FastifyInstance) {
 
     if (!snapshot.account) return reply.code(401).send({ error: 'Authentication required' });
     return reply.type('application/json; charset=utf-8').send(snapshot);
+  });
+
+  fastify.get('/user/preferences', {
+    preHandler: requireAuthenticatedUser(),
+    config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
+    const userId = request.authUser?.id;
+    if (!userId) return reply.code(401).send({ error: 'Authentication required' });
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        preferredTranslationId: true,
+        preferredTranslation: { select: { id: true, abbreviation: true, name: true } },
+      },
+    });
+
+    if (!user) return reply.code(404).send({ error: 'User not found' });
+    return { data: user };
+  });
+
+  fastify.patch('/user/preferences', {
+    preHandler: [requireAuthenticatedUser(), requireTrustedOrigin],
+    config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
+    const userId = request.authUser?.id;
+    if (!userId) return reply.code(401).send({ error: 'Authentication required' });
+
+    const body = updatePreferenceSchema.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: 'Invalid preference data' });
+
+    // If a translation id is provided, verify it exists
+    if (body.data.preferredTranslationId) {
+      const translation = await prisma.bibleTranslation.findUnique({
+        where: { id: body.data.preferredTranslationId },
+      });
+      if (!translation) {
+        return reply.code(400).send({ error: 'Translation not found' });
+      }
+    }
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        preferredTranslationId: body.data.preferredTranslationId,
+      },
+      select: {
+        id: true,
+        preferredTranslationId: true,
+        preferredTranslation: { select: { id: true, abbreviation: true, name: true } },
+      },
+    });
+
+    return { data: user };
   });
 
   fastify.delete('/auth/account', {

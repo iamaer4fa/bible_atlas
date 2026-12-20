@@ -7,6 +7,7 @@ import { Badge } from '../components/ui/Badge';
 import { Select } from '../components/ui/Select';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { bibleApi, BibleBook, BibleTranslation } from '../lib/api';
+import { authClient } from '../lib/auth-client';
 
 const TESTAMENT_ORDER = [
   { key: 'OT', label: 'Old Testament' },
@@ -14,32 +15,55 @@ const TESTAMENT_ORDER = [
 ];
 
 export function BibleExplorerPage() {
+  const { data: session } = authClient.useSession();
   const [translations, setTranslations] = useState<BibleTranslation[]>([]);
   const [books, setBooks] = useState<BibleBook[]>([]);
-  const [selectedTranslation, setSelectedTranslation] = useState('WEB');
+  const [selectedTranslation, setSelectedTranslation] = useState('');
   const [activeTestament, setActiveTestament] = useState<'OT' | 'NT'>('OT');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Load translations on mount
+  // Load translations on mount, then set default:
+  // - Logged in: user's preferred translation
+  // - Public: first translation sorted ascending by name
   useEffect(() => {
     bibleApi.getTranslations()
       .then(res => {
         setTranslations(res.data);
-        if (res.data.length > 0) {
-          setSelectedTranslation(res.data[0].abbreviation);
-        }
+        const defaultTranslation = res.data.length > 0 ? res.data[0].abbreviation : '';
+        setSelectedTranslation(defaultTranslation);
       })
       .catch(err => {
         console.error('Failed to load translations:', err);
       });
   }, []);
 
+  // Load user preferences when session is available
+  useEffect(() => {
+    if (!session?.user) return;
+
+    // We need to call the API directly since userApi isn't imported yet in this scope
+    // Use fetch with credentials
+    fetch(`${(import.meta as any).env?.VITE_API_URL || ''}/api/user/preferences`, {
+      credentials: 'include',
+    })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data?.data?.preferredTranslationId) {
+          const translation = translations.find(t => t.id === data.data.preferredTranslationId);
+          if (translation) {
+            setSelectedTranslation(translation.abbreviation);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [session?.user, translations]);
+
   // Load books when translation changes
   useEffect(() => {
     if (!selectedTranslation) return;
-    
+
     const loadBooks = async () => {
       try {
         setLoading(true);
@@ -52,7 +76,7 @@ export function BibleExplorerPage() {
         setLoading(false);
       }
     };
-    
+
     loadBooks();
   }, [selectedTranslation]);
 

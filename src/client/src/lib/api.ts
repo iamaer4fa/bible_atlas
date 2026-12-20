@@ -463,6 +463,15 @@ export const authApi = {
   getStatus: () => fetchApi<{ emailDeliveryAvailable: boolean }>('/api/auth/status'),
 };
 
+export const userApi = {
+  getPreferences: () => fetchApi<{ data: { id: string; preferredTranslationId: string | null; preferredTranslation: { id: string; abbreviation: string; name: string } | null } }>('/api/user/preferences'),
+  updatePreferences: (input: { preferredTranslationId: string | null }) =>
+    fetchApi<{ data: { id: string; preferredTranslationId: string | null; preferredTranslation: { id: string; abbreviation: string; name: string } | null } }>('/api/user/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
+};
+
 export const studyApi = {
   exportUrl: () => `${API_BASE}/api/study/export`,
   getAnnotations: (bibleBookId: string, chapterNumber: number) => {

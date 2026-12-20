@@ -1,9 +1,46 @@
+import { useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
+import { Select } from '../components/ui/Select';
+import { bibleApi, BibleTranslation } from '../lib/api';
+import { userApi } from '../lib/api';
+import { authClient } from '../lib/auth-client';
 
 export function SettingsPage() {
+  const { data: session } = authClient.useSession();
+  const [translations, setTranslations] = useState<BibleTranslation[]>([]);
+  const [preferredTranslation, setPreferredTranslation] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    bibleApi.getTranslations()
+      .then(res => setTranslations(res.data))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!session?.user) return;
+    userApi.getPreferences()
+      .then(res => {
+        setPreferredTranslation(res.data.preferredTranslationId ?? null);
+      })
+      .catch(() => {});
+  }, [session?.user]);
+
+  const handleTranslationChange = (value: string) => {
+    setPreferredTranslation(value);
+    if (!session?.user) return;
+    setSaving(true);
+    userApi.updatePreferences({ preferredTranslationId: value })
+      .then(() => {})
+      .catch(() => {})
+      .finally(() => setSaving(false));
+  };
+
+  const currentTranslation = translations.find(t => t.abbreviation === preferredTranslation || t.id === preferredTranslation);
+
   return (
     <div className="max-w-3xl space-y-8">
       <div>
@@ -18,12 +55,24 @@ export function SettingsPage() {
           <CardDescription>Select the primary Bible translation for display and search</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 bg-stone-50 rounded-lg">
-            <div>
-              <p className="font-medium text-stone-900">World English Bible (WEB)</p>
-              <p className="text-sm text-stone-500">Public Domain • Protestant 66-book canon • Current</p>
-            </div>
-            <Badge variant="success">Active</Badge>
+          <div className="flex flex-col gap-3">
+            <label className="label">Preferred Translation</label>
+            <Select
+              value={currentTranslation?.abbreviation || ''}
+              onValueChange={handleTranslationChange}
+              options={translations.map(t => ({ value: t.abbreviation, label: `${t.abbreviation} - ${t.name}` }))}
+              placeholder="Select translation"
+              disabled={saving || !session?.user}
+            />
+            {session?.user ? (
+              <p className="text-xs text-stone-500">
+                {currentTranslation ? `Your preferred translation is {currentTranslation.abbreviation}. Changes are saved automatically.` : 'Select a translation to set as your default.'}
+              </p>
+            ) : (
+              <p className="text-xs text-stone-500">
+                Sign in to save your preferred translation as default.
+              </p>
+            )}
           </div>
           <div className="flex items-center justify-between p-4 bg-stone-50 rounded-lg opacity-50">
             <div>

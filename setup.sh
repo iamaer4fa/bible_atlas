@@ -126,6 +126,14 @@ DATABASE_URL="postgresql://bible_atlas:$PASSWORD@localhost:5433/bible_atlas?sche
   npx tsx scripts/import-bible.ts
 
 # -------------------------------------------
+# Step 6a: Import ASV Bible verses
+# -------------------------------------------
+echo ""
+echo "▶️  Importing ASV Bible verses..."
+DATABASE_URL="postgresql://bible_atlas:$PASSWORD@localhost:5433/bible_atlas?schema=public" \
+  npx tsx scripts/import-asv.ts || echo "⚠️  ASV import failed or incomplete; continuing setup."
+
+# -------------------------------------------
 # Step 7: Run comprehensive seed (282+ more characters = 301 total)
 # -------------------------------------------
 echo ""
