@@ -108,6 +108,9 @@ bash setup.sh your_postgres_password
 .\setup.ps1 your_postgres_password
 ```
 
+To push changes, you can use this command:
+`docker compose up -d --build --no-deps client api`
+
 The setup script builds and starts the Docker services, installs dependencies, synchronizes the Prisma schema, imports the WEB Bible verses, seeds the character data, bootstraps the first administrator, and verifies the API is ready. The generated administrator login is displayed once during setup.
 
 For account creation, email verification, and the first administrator setup, see [Getting started with a Bible Atlas account](docs/getting-started-users.md).

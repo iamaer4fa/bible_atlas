@@ -109,9 +109,9 @@ export function VerseNotePopup({
             </div>
           ))}
         </div>
-        <div className="mt-3 pt-2 border-t border-stone-100 flex items-center justify-between">
+        {/* <div className="mt-3 pt-2 border-t border-stone-100 flex items-center justify-between">
           <span className="text-[10px] text-stone-400">Scroll if needed</span>
-        </div>
+        </div> */}
       </div>
     </div>
   );
