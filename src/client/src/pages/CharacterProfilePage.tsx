@@ -310,7 +310,7 @@ export function CharacterProfilePage() {
                         {paginatedMentions.map((mention) => (
                           <tr key={mention.id} className="border-b border-stone-100 hover:bg-stone-50">
                             <td className="py-2 pr-4 font-medium whitespace-nowrap">
-                              <ScriptureReference reference={mention.ref} />
+                              <ScriptureReference reference={mention.ref} showTooltip={false} />
                             </td>
                             <td className="py-2 pr-4 text-stone-600 max-w-2xl">{mention.text}</td>
                             <td className="py-2 whitespace-nowrap">

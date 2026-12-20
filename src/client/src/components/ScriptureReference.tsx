@@ -60,9 +60,10 @@ export function extractScriptureReferences(text: string): string[] {
 interface ScriptureReferenceProps {
   reference: string;
   className?: string;
+  showTooltip?: boolean;
 }
 
-export function ScriptureReference({ reference, className = '' }: ScriptureReferenceProps) {
+export function ScriptureReference({ reference, className = '', showTooltip = true }: ScriptureReferenceProps) {
   const tooltipId = useId();
   const parsed = parseReference(reference);
   const [isOpen, setIsOpen] = useState(false);
@@ -71,6 +72,7 @@ export function ScriptureReference({ reference, className = '' }: ScriptureRefer
   const [loading, setLoading] = useState(false);
 
   const loadPreview = () => {
+    if (!showTooltip) return;
     setIsOpen(true);
     if (!parsed || preview || previewError || loading) return;
 

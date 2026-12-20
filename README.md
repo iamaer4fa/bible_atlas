@@ -15,6 +15,7 @@ An interactive Bible knowledge and exploration platform featuring the World Engl
 - **Chapter Reading**: Clean, readable verse display with verse numbers in margin
 - **Navigation**: Previous/Next chapter, Previous/Next book, chapter dropdown, translation selector
 - **Verse Actions**: Copy verse, copy passage, share reference, verse context
+- **Verse Notes on Hover**: Signed-in users see a private note pop up when hovering a highlighted verse that has a note attached. The popup is small by default so it does not hide surrounding verses, and it can be resized (drag the corner) and scrolled when the note is long.
 
 ### 🔍 Verse Search
 - **Full-Text Search**: PostgreSQL `tsvector` + GIN index with `plainto_tsquery`

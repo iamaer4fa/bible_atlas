@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -6,6 +6,7 @@ import { Select } from '../components/ui/Select';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { Badge } from '../components/ui/Badge';
 import { Input } from '../components/ui/Input';
+import { VerseNotePopup, DEFAULT_WIDTH, DEFAULT_HEIGHT, GAP, type VerseNote } from '../components/VerseNotePopup';
 import { authClient } from '../lib/auth-client';
 import {
   bibleApi,
@@ -44,6 +45,14 @@ export function BibleReadingPage() {
   const [studyBusy, setStudyBusy] = useState(false);
   const [studyError, setStudyError] = useState('');
   const [studyNotice, setStudyNotice] = useState('');
+  const [versePopup, setVersePopup] = useState<{
+    verseNumber: number;
+    notes: VerseNote[];
+    x: number;
+    y: number;
+  } | null>(null);
+  const popupHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const popupId = useId();
 
   // Load translations on mount
   useEffect(() => {
@@ -135,6 +144,42 @@ export function BibleReadingPage() {
       });
     return () => { active = false; };
   }, [book, chapter, session?.user]);
+
+  // Dismiss the verse note popup when navigating away from the chapter.
+  useEffect(() => {
+    setVersePopup(null);
+  }, [book?.id, chapter]);
+
+  const clearPopupHide = useCallback(() => {
+    if (popupHideTimer.current) {
+      clearTimeout(popupHideTimer.current);
+      popupHideTimer.current = null;
+    }
+  }, []);
+
+  const schedulePopupHide = useCallback(() => {
+    clearPopupHide();
+    popupHideTimer.current = setTimeout(() => setVersePopup(null), 120);
+  }, [clearPopupHide]);
+
+  const showVerseNotes = useCallback(
+    (verseNumber: number, notes: VerseNote[], event: ReactMouseEvent<HTMLDivElement>) => {
+      let x = event.clientX + GAP;
+      let y = event.clientY + GAP;
+      if (x + DEFAULT_WIDTH > window.innerWidth) x = event.clientX - DEFAULT_WIDTH - GAP;
+      if (y + DEFAULT_HEIGHT > window.innerHeight) y = event.clientY - DEFAULT_HEIGHT - GAP;
+      x = Math.max(GAP, Math.min(x, window.innerWidth - DEFAULT_WIDTH - GAP));
+      y = Math.max(GAP, Math.min(y, window.innerHeight - DEFAULT_HEIGHT - GAP));
+      clearPopupHide();
+      setVersePopup({ verseNumber, notes, x, y });
+    },
+    [clearPopupHide],
+  );
+
+  const hideVersePopup = useCallback(() => {
+    clearPopupHide();
+    setVersePopup(null);
+  }, [clearPopupHide]);
 
   const selectVerse = (verseNumber: number) => {
     setSelectedRange((current) => current
@@ -285,6 +330,27 @@ export function BibleReadingPage() {
       verseNumber >= passage.startVerseNumber &&
       verseNumber <= passage.endVerseNumber &&
       bookmarks.length > 0,
+  );
+
+  // Notes attached to a highlighted passage that covers this verse.
+  // Both conditions must hold: the verse is highlighted and a note exists.
+  const notesForVerse = useCallback(
+    (verseNumber: number): VerseNote[] =>
+      [...annotations]
+        .reverse()
+        .flatMap(({ passage, highlights, notes }) =>
+          highlights.length > 0 &&
+            notes.length > 0 &&
+            verseNumber >= passage.startVerseNumber &&
+            verseNumber <= passage.endVerseNumber
+            ? notes.map((note) => ({
+                ...note,
+                referenceLabel: passage.referenceLabel,
+                color: highlights[0]?.color,
+              }))
+            : [],
+        ),
+    [annotations],
   );
 
   if (loading && !book) {
@@ -557,21 +623,29 @@ export function BibleReadingPage() {
             )}
 
             <div className="max-w-none">
-              {chapterData.verses.map((verse) => (
-                <div
-                  key={verse.id} 
-                  id={`verse-${verse.verseNumber}`}
-                  className={`relative py-1.5 border-b border-stone-100 last:border-0 verse-line flex ${
-                    highlightClasses[highlightForVerse(verse.verseNumber) ?? ''] ?? ''
-                  } ${
-                    selectedRange &&
-                    verse.verseNumber >= selectedRange[0] &&
-                    verse.verseNumber <= selectedRange[1]
-                      ? 'ring-1 ring-primary-300'
-                      : ''
-                  }`}
-                  data-verse-id={verse.id}
-                >
+              {chapterData.verses.map((verse) => {
+                const verseNotes = notesForVerse(verse.verseNumber);
+                const hasVerseNote = verseNotes.length > 0;
+                return (
+                  <div
+                    key={verse.id}
+                    id={`verse-${verse.verseNumber}`}
+                    className={`relative py-1.5 border-b border-stone-100 last:border-0 verse-line flex ${
+                      highlightClasses[highlightForVerse(verse.verseNumber) ?? ''] ?? ''
+                    } ${
+                      selectedRange &&
+                      verse.verseNumber >= selectedRange[0] &&
+                      verse.verseNumber <= selectedRange[1]
+                        ? 'ring-1 ring-primary-300'
+                        : ''
+                    }`}
+                    data-verse-id={verse.id}
+                    aria-describedby={
+                      versePopup?.verseNumber === verse.verseNumber ? popupId : undefined
+                    }
+                    onMouseEnter={hasVerseNote ? (event) => showVerseNotes(verse.verseNumber, verseNotes, event) : undefined}
+                    onMouseLeave={hasVerseNote ? schedulePopupHide : undefined}
+                  >
                   {session?.user ? (
                     <button
                       type="button"
@@ -597,9 +671,27 @@ export function BibleReadingPage() {
                   {verseHasBookmark(verse.verseNumber) && (
                     <span className="ml-2 text-amber-600" aria-label="Bookmarked passage">★</span>
                   )}
+                  {hasVerseNote && (
+                    <span className="ml-1 text-[10px] text-primary-600 select-none" title="Private note attached" aria-label="Note attached">
+                      ✎
+                    </span>
+                  )}
                 </div>
-              ))}
+                );
+              })
+            }
             </div>
+
+            {versePopup && (
+              <VerseNotePopup
+                notes={versePopup.notes}
+                x={versePopup.x}
+                y={versePopup.y}
+                onMouseEnter={clearPopupHide}
+                onMouseLeave={schedulePopupHide}
+                onClose={hideVersePopup}
+              />
+            )}
 
             {chapterNotes.length > 0 && (
               <section className="mt-6 space-y-3" aria-label="Notes for this chapter">
