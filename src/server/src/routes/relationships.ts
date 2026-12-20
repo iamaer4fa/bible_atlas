@@ -37,8 +37,8 @@ export async function relationshipRoutes(fastify: FastifyInstance) {
     }
 
     const query = parsedQuery.data;
-    const centerCharacter = await prisma.biblicalCharacter.findUnique({
-      where: { id: query.center },
+    const centerCharacter = await prisma.biblicalCharacter.findFirst({
+      where: { id: query.center, dataStatus: { not: 'archived' } },
       select: { id: true, canonicalName: true, slug: true, characterCategory: true },
     });
 
@@ -59,6 +59,10 @@ export async function relationshipRoutes(fastify: FastifyInstance) {
           reviewStatus: 'VERIFIED',
           ...(relationshipTypes?.length ? { relationshipType: { in: relationshipTypes } } : {}),
           OR: [{ sourceCharacterId: nodeId }, { targetCharacterId: nodeId }],
+          AND: [
+            { sourceCharacter: { dataStatus: { not: 'archived' } } },
+            { targetCharacter: { dataStatus: { not: 'archived' } } },
+          ],
         },
         include: {
           sourceCharacter: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },

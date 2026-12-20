@@ -19,7 +19,7 @@ export async function eventRoutes(fastify: FastifyInstance) {
   fastify.get('/events', async (request) => {
     const query = eventQuerySchema.parse(request.query);
 
-    const where: any = {};
+    const where: any = { archivedAt: null };
     // Events don't have testament directly, but we could filter by participant's testament
     // For now, return all
 
@@ -28,9 +28,10 @@ export async function eventRoutes(fastify: FastifyInstance) {
         where,
         include: {
           participants: {
+            where: { archivedAt: null, character: { dataStatus: { not: 'archived' } } },
             include: { character: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } } },
           },
-          locations: { include: { location: true } },
+          locations: { where: { archivedAt: null, location: { archivedAt: null } }, include: { location: true } },
         },
         orderBy: { chronologyStart: 'asc' },
         take: query.limit,
@@ -49,13 +50,14 @@ export async function eventRoutes(fastify: FastifyInstance) {
   fastify.get('/events/:id', async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const event = await prisma.biblicalEvent.findUnique({
-      where: { id },
+    const event = await prisma.biblicalEvent.findFirst({
+      where: { id, archivedAt: null },
       include: {
         participants: {
+          where: { archivedAt: null, character: { dataStatus: { not: 'archived' } } },
           include: { character: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } } },
         },
-        locations: { include: { location: true } },
+        locations: { where: { archivedAt: null, location: { archivedAt: null } }, include: { location: true } },
       },
     });
 
@@ -70,13 +72,13 @@ export async function eventRoutes(fastify: FastifyInstance) {
   fastify.get('/events/:id/participants', async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const event = await prisma.biblicalEvent.findUnique({ where: { id } });
+    const event = await prisma.biblicalEvent.findFirst({ where: { id, archivedAt: null } });
     if (!event) {
       return reply.code(404).send({ error: 'Event not found' });
     }
 
     const participants = await prisma.eventParticipant.findMany({
-      where: { eventId: id },
+      where: { eventId: id, archivedAt: null, character: { dataStatus: { not: 'archived' } } },
       include: { character: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } } },
     });
 

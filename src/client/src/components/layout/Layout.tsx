@@ -22,6 +22,14 @@ export function Layout({ children }: LayoutProps) {
   const [authActionError, setAuthActionError] = useState('');
   const location = useLocation();
   const { data: session, isPending: sessionPending } = authClient.useSession();
+  const hasEditorialAccess = Boolean(
+    session?.user
+    && 'role' in session.user
+    && ['EDITOR', 'ADMIN'].includes(String(session.user.role)),
+  );
+  const visibleNavigation = hasEditorialAccess
+    ? [...navigation, { name: 'Administration', href: '/admin' }]
+    : navigation;
 
   const handleSignOut = async () => {
     setAuthActionError('');
@@ -59,7 +67,7 @@ export function Layout({ children }: LayoutProps) {
               </Link>
 
               <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
-                {navigation.map((item) => (
+                {visibleNavigation.map((item) => (
                   <Link
                     key={item.name}
                     to={item.href}
@@ -122,7 +130,7 @@ export function Layout({ children }: LayoutProps) {
         {mobileMenuOpen && (
           <div id="mobile-menu" className="md:hidden py-4 border-t border-stone-200 animate-slide-down">
             <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
-              {navigation.map((item) => (
+              {visibleNavigation.map((item) => (
                 <Link
                   key={item.name}
                   to={item.href}

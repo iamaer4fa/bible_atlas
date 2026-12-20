@@ -14,13 +14,25 @@ Authentication endpoints have both Fastify and Better Auth rate limits. Better A
 
 The current SMTP dispatch is best-effort rather than a durable queue. In production, restrict direct access to the API port so authentication traffic reaches the service only through the trusted frontend proxy; replace the mail dispatch with a durable queue/provider workflow before requiring guaranteed delivery or scaling out.
 
-The browser and API should be deployed on the same site so the `SameSite=Lax` session cookie can be used. Production cookies are `Secure` and `HttpOnly`. Better Auth's origin and Fetch Metadata checks remain enabled; do not disable CSRF validation.
+The browser and API should be deployed on the same site so the `SameSite=Lax` session cookie can be used. Production cookies are `Secure` and `HttpOnly`. Better Auth's origin and Fetch Metadata checks remain enabled; do not disable CSRF validation. State-changing editorial endpoints additionally require the configured frontend origin and reject cross-site Fetch Metadata.
 
 ## Authorization
 
-New accounts always receive the `USER` role. The role and `isActive` fields cannot be set by sign-up requests, and the database restricts roles to `USER`, `EDITOR`, or `ADMIN`. `requireAuthenticatedUser()` is the backend guard for future routes; pass an explicit role allowlist for editorial/admin endpoints. Private-study routes must use the authenticated `request.authUser.id` as the owner filter—never a client-supplied owner ID—and must not grant administrators access to another user's study records.
+New accounts always receive the `USER` role. The role and `isActive` fields cannot be set by sign-up requests, and the database restricts roles to `USER`, `EDITOR`, or `ADMIN`. `requireAuthenticatedUser()` is the backend authorization guard; every editorial endpoint uses an explicit role allowlist. Private-study routes must use the authenticated `request.authUser.id` as the owner filter—never a client-supplied owner ID—and must not grant administrators access to another user's study records.
 
-No role-promotion endpoint is exposed in this phase. Until the editorial CMS exists, role changes are an operator-controlled database action and should be recorded through the future audit system.
+To bootstrap the first administrator, register and verify the intended account, then have a trusted database operator run the following with that exact email:
+
+```sql
+UPDATE auth_user
+SET role = 'ADMIN', updated_at = CURRENT_TIMESTAMP
+WHERE lower(email) = lower('first-admin@example.com')
+  AND email_verified = true
+  AND is_active = true
+  AND role = 'USER'
+RETURNING id, email, role;
+```
+
+Confirm exactly one row was returned. After bootstrap, administrators can grant USER/EDITOR/ADMIN roles and deactivate accounts through the Administration page. Role and account-status changes are recorded as content revisions; deactivation also revokes all active sessions. An administrator cannot remove their own administrator access or deactivate themselves, and the last active administrator cannot be demoted or deactivated.
 
 ## Migration and rollback
 
@@ -36,4 +48,4 @@ Do not roll back by dropping these tables after accounts have been created. If t
 
 ## Current scope
 
-This phase provides account creation, email verification, sign-in/out, session restoration/revocation, password recovery, inactive-account blocking, and role-guard scaffolding. It does not yet expose private study records or editorial content routes; those remain subsequent phases.
+The authentication foundation provides account creation, email verification, sign-in/out, session restoration/revocation, password recovery, inactive-account blocking, and role enforcement. The editorial CMS adds role-gated content review and user-role management. Personal study records, exports, account deletion, and private-note policies remain later implementation phases.

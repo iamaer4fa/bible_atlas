@@ -1,9 +1,16 @@
 const API_BASE = (import.meta as any).env?.VITE_API_URL || '';
 
-async function fetchApi<T>(endpoint: string): Promise<T> {
-  const response = await fetch(`${API_BASE}${endpoint}`, { credentials: 'include' });
+export async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const response = await fetch(`${API_BASE}${endpoint}`, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
   if (!response.ok) {
-    throw new Error(`API error: ${response.status}`);
+    const body = await response.json().catch(() => null) as { error?: string; message?: string } | null;
+    throw new Error(body?.error || body?.message || `API error: ${response.status}`);
   }
   return response.json();
 }
