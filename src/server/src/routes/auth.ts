@@ -1,6 +1,7 @@
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance } from 'fastify';
 import { auth } from '../lib/auth.js';
+import { isAuthenticationEmailConfigured } from '../lib/auth-email.js';
 
 export async function authRoutes(fastify: FastifyInstance) {
   fastify.get('/auth/me', async (request, reply) => {
@@ -24,6 +25,11 @@ export async function authRoutes(fastify: FastifyInstance) {
     };
   });
 
+  fastify.get('/auth/status', async (_request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    return { emailDeliveryAvailable: isAuthenticationEmailConfigured() };
+  });
+
   fastify.route({
     method: ['GET', 'POST'],
     url: '/auth/*',
@@ -35,6 +41,18 @@ export async function authRoutes(fastify: FastifyInstance) {
         request.url,
         process.env.BETTER_AUTH_URL || 'http://localhost:4001',
       );
+      if (
+        request.method === 'POST' &&
+        !isAuthenticationEmailConfigured() &&
+        (url.pathname.endsWith('/auth/sign-up/email') ||
+          url.pathname.endsWith('/auth/request-password-reset'))
+      ) {
+        return reply
+          .code(503)
+          .header('Cache-Control', 'private, no-store')
+          .send({ error: 'Email delivery is not configured' });
+      }
+
       const headers = fromNodeHeaders(request.headers);
       const authRequest = new Request(url, {
         method: request.method,

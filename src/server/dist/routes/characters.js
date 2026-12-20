@@ -30,12 +30,12 @@ export async function characterRoutes(fastify) {
     // GET /api/characters
     fastify.get('/characters', async (request) => {
         const query = characterQuerySchema.parse(request.query);
-        const where = {};
+        const where = { dataStatus: { not: 'archived' } };
         if (query.q) {
             where.OR = [
                 { canonicalName: { contains: query.q, mode: 'insensitive' } },
                 { description: { contains: query.q, mode: 'insensitive' } },
-                { aliases: { some: { alias: { contains: query.q, mode: 'insensitive' } } } },
+                { aliases: { some: { alias: { contains: query.q, mode: 'insensitive' }, archivedAt: null } } },
             ];
         }
         if (query.category)
@@ -69,7 +69,7 @@ export async function characterRoutes(fastify) {
             where: {
                 OR: [
                     { canonicalName: { contains: q, mode: 'insensitive' } },
-                    { aliases: { some: { alias: { contains: q, mode: 'insensitive' } } } },
+                    { aliases: { some: { alias: { contains: q, mode: 'insensitive' }, archivedAt: null } } },
                 ],
                 dataStatus: { in: ['verified', 'draft'] },
             },
@@ -92,10 +92,13 @@ export async function characterRoutes(fastify) {
         const { identifier } = request.params;
         // Try UUID first, then slug
         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
-        const character = await prisma.biblicalCharacter.findUnique({
-            where: isUuid ? { id: identifier } : { slug: identifier },
+        const character = await prisma.biblicalCharacter.findFirst({
+            where: {
+                ...(isUuid ? { id: identifier } : { slug: identifier }),
+                dataStatus: { not: 'archived' },
+            },
             include: {
-                aliases: true,
+                aliases: { where: { archivedAt: null } },
                 primaryTranslation: true,
                 _count: {
                     select: {
@@ -109,7 +112,7 @@ export async function characterRoutes(fastify) {
                 },
             },
         });
-        if (!character) {
+        if (!character || character.dataStatus === 'archived') {
             return reply.code(404).send({ error: 'Character not found' });
         }
         return { data: character };
@@ -119,7 +122,7 @@ export async function characterRoutes(fastify) {
         const { id } = request.params;
         const query = mentionsQuerySchema.parse(request.query);
         const character = await prisma.biblicalCharacter.findUnique({ where: { id } });
-        if (!character) {
+        if (!character || character.dataStatus === 'archived') {
             return reply.code(404).send({ error: 'Character not found' });
         }
         const where = { characterId: id };
@@ -169,12 +172,16 @@ export async function characterRoutes(fastify) {
         }
         const { status, type } = queryResult.data;
         const character = await prisma.biblicalCharacter.findUnique({ where: { id } });
-        if (!character) {
+        if (!character || character.dataStatus === 'archived') {
             return reply.code(404).send({ error: 'Character not found' });
         }
         const where = {
             OR: [{ sourceCharacterId: id }, { targetCharacterId: id }],
             reviewStatus: relationshipReviewStatuses[status],
+            AND: [
+                { sourceCharacter: { dataStatus: { not: 'archived' } } },
+                { targetCharacter: { dataStatus: { not: 'archived' } } },
+            ],
         };
         if (type)
             where.relationshipType = type;
@@ -195,16 +202,19 @@ export async function characterRoutes(fastify) {
     fastify.get('/characters/:id/events', async (request, reply) => {
         const { id } = request.params;
         const character = await prisma.biblicalCharacter.findUnique({ where: { id } });
-        if (!character) {
+        if (!character || character.dataStatus === 'archived') {
             return reply.code(404).send({ error: 'Character not found' });
         }
         const events = await prisma.eventParticipant.findMany({
-            where: { characterId: id },
+            where: { characterId: id, archivedAt: null, event: { archivedAt: null } },
             include: {
                 event: {
                     include: {
-                        locations: { include: { location: true } },
-                        participants: { include: { character: { select: { id: true, canonicalName: true, slug: true } } } },
+                        locations: { where: { archivedAt: null, location: { archivedAt: null } }, include: { location: true } },
+                        participants: {
+                            where: { archivedAt: null, character: { dataStatus: { not: 'archived' } } },
+                            include: { character: { select: { id: true, canonicalName: true, slug: true } } },
+                        },
                     },
                 },
             },
@@ -223,7 +233,7 @@ export async function characterRoutes(fastify) {
         const { id } = request.params;
         const { source, direction = 'descendants', depth = '10' } = request.query;
         const character = await prisma.biblicalCharacter.findUnique({ where: { id } });
-        if (!character) {
+        if (!character || character.dataStatus === 'archived') {
             return reply.code(404).send({ error: 'Character not found' });
         }
         const maxDepth = parseInt(depth, 10);
@@ -263,7 +273,12 @@ async function getAncestorsRecursivePrisma(characterId, maxDepth, source) {
             return;
         visitedNodes.add(currentId);
         const parentEdges = await prisma.genealogyEdge.findMany({
-            where: { childId: currentId, reviewStatus: 'VERIFIED', sourceType: source },
+            where: {
+                childId: currentId,
+                reviewStatus: 'VERIFIED',
+                sourceType: source,
+                parent: { dataStatus: { not: 'archived' } },
+            },
             include: {
                 parent: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
                 verse: { include: { book: true } },
@@ -302,6 +317,7 @@ async function getDescendantsRecursivePrisma(characterId, maxDepth, source) {
                 parentId: currentId,
                 reviewStatus: 'VERIFIED',
                 sourceType: source,
+                child: { dataStatus: { not: 'archived' } },
             },
             include: {
                 child: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },

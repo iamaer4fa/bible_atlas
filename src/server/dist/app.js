@@ -12,6 +12,7 @@ const __dirname = dirname(__filename);
 export async function app(fastify) {
     // Core plugins
     await fastify.register(sensible);
+    fastify.decorateRequest('authUser', null);
     // Security
     await fastify.register(helmet, {
         contentSecurityPolicy: false, // We'll configure this per route if needed

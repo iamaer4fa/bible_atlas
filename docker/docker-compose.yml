@@ -85,6 +85,17 @@ services:
     profiles:
       - admin
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: bible-atlas-mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      - bible-atlas-network
+    restart: unless-stopped
+    profiles:
+      - mail
+
 volumes:
   postgres_data:
   pgadmin_data:

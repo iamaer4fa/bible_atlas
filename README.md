@@ -96,6 +96,8 @@ The setup script builds and starts the Docker services, installs dependencies, s
 bash setup.sh your_postgres_password
 ```
 
+For account creation, email verification, and the first administrator setup, see [Getting started with a Bible Atlas account](docs/getting-started-users.md).
+
 Character summaries, biographies, relationship and genealogy evidence, events, and curated explicit-mention references are seeded into PostgreSQL after the WEB verses are imported. The setup includes the 144,000 references in Revelation 7 and 14; keep future profile data in the seed scripts so it is included on new installations. Historical dates shown as approximate are estimates, and events without a supported calendar year remain undated.
 
 The character-data seed also indexes unambiguous exact character-name occurrences across the WEB text, links directly stated parent relationships to their verse evidence, and records book-level Scripture appearances. Passage records are explicitly distinguished from dated historical events; only dates supported by the seed are shown. Name matching is conservative and does not claim to be an exhaustive concordance or resolve ambiguous names automatically.

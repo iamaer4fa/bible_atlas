@@ -1,0 +1,1 @@
+{"version":3,"file":"role-policy.d.ts","sourceRoot":"","sources":["../../src/lib/role-policy.ts"],"names":[],"mappings":"AAAA,eAAO,MAAM,SAAS,sCAAuC,CAAC;AAC9D,MAAM,MAAM,QAAQ,GAAG,CAAC,OAAO,SAAS,CAAC,CAAC,MAAM,CAAC,CAAC;AAElD,wBAAgB,UAAU,CAAC,IAAI,EAAE,OAAO,GAAG,IAAI,IAAI,QAAQ,CAE1D;AAED,wBAAgB,aAAa,CAAC,IAAI,EAAE,OAAO,EAAE,YAAY,EAAE,SAAS,QAAQ,EAAE,WAE7E"}

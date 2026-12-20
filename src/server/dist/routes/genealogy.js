@@ -39,6 +39,8 @@ export async function genealogyRoutes(fastify) {
             where: {
                 ...reviewFilter,
                 OR: [{ parentId: characterId }, { childId: characterId }],
+                parent: { dataStatus: { not: 'archived' } },
+                child: { dataStatus: { not: 'archived' } },
             },
             select: { sourceType: true },
             distinct: ['sourceType'],
@@ -50,6 +52,8 @@ export async function genealogyRoutes(fastify) {
                     ...reviewFilter,
                     sourceType: s.sourceType,
                     OR: [{ parentId: characterId }, { childId: characterId }],
+                    parent: { dataStatus: { not: 'archived' } },
+                    child: { dataStatus: { not: 'archived' } },
                 },
             });
             return { sourceType: s.sourceType, edgeCount: count };
@@ -59,8 +63,8 @@ export async function genealogyRoutes(fastify) {
     // GET /api/genealogy/tree
     fastify.get('/genealogy/tree', async (request) => {
         const query = treeQuerySchema.parse(request.query);
-        const rootChar = await prisma.biblicalCharacter.findUnique({
-            where: { id: query.root },
+        const rootChar = await prisma.biblicalCharacter.findFirst({
+            where: { id: query.root, dataStatus: { not: 'archived' } },
             select: { id: true, canonicalName: true, slug: true, characterCategory: true },
         });
         if (!rootChar) {
@@ -71,7 +75,11 @@ export async function genealogyRoutes(fastify) {
             ...(query.source ? { sourceType: query.source } : {}),
         };
         const sourceEdges = await prisma.genealogyEdge.findMany({
-            where: sourceFilter,
+            where: {
+                ...sourceFilter,
+                parent: { dataStatus: { not: 'archived' } },
+                child: { dataStatus: { not: 'archived' } },
+            },
             include: {
                 parent: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
                 child: { select: { id: true, canonicalName: true, slug: true, characterCategory: true } },
@@ -123,8 +131,8 @@ export async function genealogyRoutes(fastify) {
     fastify.get('/genealogy/path', async (request) => {
         const query = pathQuerySchema.parse(request.query);
         const [fromChar, toChar] = await Promise.all([
-            prisma.biblicalCharacter.findUnique({ where: { id: query.from }, select: { id: true, canonicalName: true } }),
-            prisma.biblicalCharacter.findUnique({ where: { id: query.to }, select: { id: true, canonicalName: true } }),
+            prisma.biblicalCharacter.findFirst({ where: { id: query.from, dataStatus: { not: 'archived' } }, select: { id: true, canonicalName: true } }),
+            prisma.biblicalCharacter.findFirst({ where: { id: query.to, dataStatus: { not: 'archived' } }, select: { id: true, canonicalName: true } }),
         ]);
         if (!fromChar || !toChar) {
             return { data: { found: false, path: null, message: 'One or both characters not found' } };
@@ -140,6 +148,8 @@ export async function genealogyRoutes(fastify) {
                         { parentId: query.to },
                         { childId: query.to },
                     ],
+                    parent: { dataStatus: { not: 'archived' } },
+                    child: { dataStatus: { not: 'archived' } },
                 },
                 select: { sourceType: true },
                 distinct: ['sourceType'],
@@ -171,7 +181,12 @@ async function findLineagePath(fromId, toId, sourceFilter) {
         if (depth >= maximumDepth)
             return null;
         const parentEdges = await prisma.genealogyEdge.findMany({
-            where: { childId, ...sourceFilter },
+            where: {
+                childId,
+                ...sourceFilter,
+                parent: { dataStatus: { not: 'archived' } },
+                child: { dataStatus: { not: 'archived' } },
+            },
             include: {
                 parent: { select: { id: true, canonicalName: true, slug: true } },
                 verse: { include: { book: true } },

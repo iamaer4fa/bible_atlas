@@ -8,7 +8,9 @@ Set `BETTER_AUTH_SECRET` to a unique random value of at least 32 characters. `BE
 
 Account verification and password recovery require an SMTP service. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and, when required by the provider, both `SMTP_USER` and `SMTP_PASS`. Registration is rejected before creating an account when email delivery is not configured. Verification and password-reset links expire after one hour.
 
-Verification and reset emails are sent asynchronously to avoid leaking account existence through mail-server response timing. Delivery failures are logged without recipient addresses or links; users can retry verification by signing in again or request another password reset.
+`GET /api/auth/status` reports whether SMTP settings are present. The sign-up and password-recovery UI is disabled when they are absent, and the API rejects those requests with `503 Service Unavailable`. Better Auth intentionally returns generic responses for some duplicate or rejected sign-ups, so a “check your email” response by itself does not prove that an account was created or a message was delivered.
+
+Verification and reset emails are sent asynchronously to avoid leaking account existence through mail-server response timing. SMTP configuration being present does not guarantee delivery; delivery failures are logged without recipient addresses or links. Users can retry verification by signing in again or request another password reset when email delivery is available.
 
 Authentication endpoints have both Fastify and Better Auth rate limits. Better Auth's limiter is process-local; before running multiple API replicas, replace it with a shared atomic rate-limit store.
 
@@ -48,4 +50,4 @@ Do not roll back by dropping these tables after accounts have been created. If t
 
 ## Current scope
 
-The authentication foundation provides account creation, email verification, sign-in/out, session restoration/revocation, password recovery, inactive-account blocking, and role enforcement. The editorial CMS adds role-gated content review and user-role management. Personal study records, exports, account deletion, and private-note policies remain later implementation phases.
+The authentication foundation provides account creation, email verification, sign-in/out, session restoration/revocation, password recovery, inactive-account blocking, and role enforcement. The editorial CMS adds role-gated content review and user-role management. Personal study records, exports, account deletion, and private-data handling are documented in [Personal study data](./personal-study-api.md).

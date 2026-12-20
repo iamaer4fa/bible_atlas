@@ -459,6 +459,10 @@ export const bibleApi = {
   },
 };
 
+export const authApi = {
+  getStatus: () => fetchApi<{ emailDeliveryAvailable: boolean }>('/api/auth/status'),
+};
+
 export const studyApi = {
   exportUrl: () => `${API_BASE}/api/study/export`,
   getAnnotations: (bibleBookId: string, chapterNumber: number) => {

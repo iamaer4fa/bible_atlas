@@ -1,6 +1,7 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authClient } from '../lib/auth-client';
+import { authApi } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
@@ -21,7 +22,23 @@ export function AuthPage() {
   const [error, setError] = useState(
     searchParams.get('error') ? 'This link is invalid or expired. Request a new email and try again.' : '',
   );
+  const [emailDeliveryStatus, setEmailDeliveryStatus] = useState<
+    'checking' | 'available' | 'unavailable' | 'error'
+  >('checking');
   const [busy, setBusy] = useState(false);
+  const needsEmailDelivery = mode === 'sign-up' || mode === 'forgot-password';
+
+  useEffect(() => {
+    let active = true;
+    authApi.getStatus()
+      .then(({ emailDeliveryAvailable }) => {
+        if (active) setEmailDeliveryStatus(emailDeliveryAvailable ? 'available' : 'unavailable');
+      })
+      .catch(() => {
+        if (active) setEmailDeliveryStatus('error');
+      });
+    return () => { active = false; };
+  }, []);
 
   const clearFeedback = () => {
     setMessage('');
@@ -52,7 +69,7 @@ export function AuthPage() {
           setError('We could not create the account. Check the details and try again.');
           return;
         }
-        setMessage('Check your email for a verification link before signing in.');
+        setMessage('If this address can be registered, a verification link will be sent. Check your inbox and spam folder. If you already have an account, sign in or reset your password.');
       } else if (mode === 'forgot-password') {
         const result = await authClient.requestPasswordReset({
           email,
@@ -104,6 +121,20 @@ export function AuthPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {needsEmailDelivery && emailDeliveryStatus === 'checking' && (
+            <p role="status" className="mb-4 text-sm text-stone-600">Checking email service availability…</p>
+          )}
+          {needsEmailDelivery && emailDeliveryStatus === 'unavailable' && (
+            <p role="alert" className="mb-4 text-sm text-amber-900">
+              Account creation and password recovery are unavailable until an email service is configured. Contact the administrator.
+            </p>
+          )}
+          {needsEmailDelivery && emailDeliveryStatus === 'error' && (
+            <p role="alert" className="mb-4 text-sm text-red-700">
+              Could not check email service availability. Please retry later or contact the administrator.
+            </p>
+          )}
+
           <form onSubmit={submit} className="space-y-4">
             {mode === 'sign-up' && (
               <div>
@@ -157,7 +188,11 @@ export function AuthPage() {
             {message && <p role="status" className="text-sm text-green-800">{message}</p>}
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
-            <Button type="submit" className="w-full" disabled={busy}>
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={busy || (needsEmailDelivery && emailDeliveryStatus !== 'available')}
+            >
               {busy ? 'Please wait…' : title}
             </Button>
           </form>
