@@ -26,13 +26,21 @@ echo ""
 echo "▶️  Configuring environment variables..."
 
 # Explicitly write the .env file with the captured password
+BETTER_AUTH_SECRET=""
+if [ -f "$DOCKER_DIR/.env" ]; then
+  BETTER_AUTH_SECRET=$(sed -n 's/^BETTER_AUTH_SECRET=//p' "$DOCKER_DIR/.env" | head -n 1)
+fi
+if [ -z "$BETTER_AUTH_SECRET" ] || [ "$BETTER_AUTH_SECRET" = "CHANGE_ME_DIFFERENT_RANDOM_SECRET_MIN_32_CHARS_USE_OPENSSL_RAND_BASE64_32" ]; then
+  BETTER_AUTH_SECRET=$(openssl rand -base64 32 | tr -d '\n')
+fi
 cat > "$DOCKER_DIR/.env" <<EOF
 POSTGRES_DB=bible_atlas
 POSTGRES_USER=bible_atlas
 POSTGRES_PASSWORD=$PASSWORD
 POSTGRES_HOST_AUTH_METHOD=trust
 NODE_ENV=production
-JWT_SECRET=bible-atlas-jwt-secret-key-2026
+BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET
+BETTER_AUTH_URL=http://localhost:4001
 FRONTEND_URL=http://localhost:4000
 EOF
 
@@ -186,5 +194,5 @@ echo "   API:       http://localhost:4001"
 echo "   PostgreSQL: postgres://bible_atlas:$PASSWORD@localhost:5433/bible_atlas"
 echo ""
 echo "========================================="
-echo "⚠️  Important: Change the JWT_SECRET and POSTGRES_PASSWORD before production use!"
+echo "⚠️  Important: Set SMTP credentials before enabling account registration in production."
 echo "========================================="

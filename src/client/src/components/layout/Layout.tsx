@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { Input } from '../ui/Input';
+import { authClient } from '../../lib/auth-client';
 
 const navigation = [
   { name: 'Home', href: '/' },
@@ -18,7 +19,21 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [authActionError, setAuthActionError] = useState('');
   const location = useLocation();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+
+  const handleSignOut = async () => {
+    setAuthActionError('');
+    try {
+      const result = await authClient.signOut();
+      if (result.error) {
+        setAuthActionError('Could not sign out. Please try again.');
+      }
+    } catch {
+      setAuthActionError('Could not sign out. Please try again.');
+    }
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,6 +94,11 @@ export function Layout({ children }: LayoutProps) {
               </form>
 
               {/* Mobile menu button */}
+              {!sessionPending && (
+                session
+                  ? <button onClick={handleSignOut} className="hidden sm:inline-flex px-3 py-2 text-sm font-medium text-stone-600 hover:text-stone-900">Sign out</button>
+                  : <Link to="/auth" className="hidden sm:inline-flex px-3 py-2 text-sm font-medium text-primary-700 hover:text-primary-900">Sign in</Link>
+              )}
               <button
                 className="md:hidden p-2 rounded-lg text-stone-600 hover:bg-stone-100"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -116,8 +136,29 @@ export function Layout({ children }: LayoutProps) {
                   {item.name}
                 </Link>
               ))}
+              {session ? (
+                <button
+                  onClick={() => { setMobileMenuOpen(false); void handleSignOut(); }}
+                  className="px-3 py-2 text-left text-base font-medium text-stone-600 hover:text-stone-900"
+                >
+                  Sign out
+                </button>
+              ) : (
+                <Link
+                  to="/auth"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2 text-base font-medium text-primary-700 hover:text-primary-900"
+                >
+                  Sign in
+                </Link>
+              )}
             </nav>
           </div>
+        )}
+        {authActionError && (
+          <p role="alert" className="border-t border-red-100 bg-red-50 px-4 py-2 text-center text-sm text-red-700">
+            {authActionError}
+          </p>
         )}
       </header>
 

@@ -1,7 +1,7 @@
 const API_BASE = (import.meta as any).env?.VITE_API_URL || '';
 
 async function fetchApi<T>(endpoint: string): Promise<T> {
-  const response = await fetch(`${API_BASE}${endpoint}`);
+  const response = await fetch(`${API_BASE}${endpoint}`, { credentials: 'include' });
   if (!response.ok) {
     throw new Error(`API error: ${response.status}`);
   }

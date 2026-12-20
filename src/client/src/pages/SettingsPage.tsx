@@ -175,8 +175,8 @@ export function SettingsPage() {
 
           <div className="pt-4 border-t border-red-200">
             <p className="text-sm text-red-800">
-              <strong>Note:</strong> Bible Atlas does not collect personal data. All preferences are stored locally in your browser.
-              No account creation or authentication is required.
+              <strong>Note:</strong> Account sign-in is available. Private study features are being introduced separately;
+              public Bible Atlas content remains available without an account.
             </p>
           </div>
         </CardContent>
